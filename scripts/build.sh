@@ -23,6 +23,7 @@ cat > "$app/Contents/Info.plist" <<'P'
 </dict></plist>
 P
 # macOS ties the permission to the signature, so a real identity keeps it between builds. "-" works without one.
-identity=$(security find-identity -v -p codesigning | grep -q "Apple Development" && echo "Apple Development" || echo "-")
+identity="-"
+if security find-identity -v -p codesigning | grep -q "Apple Development"; then identity="Apple Development"; fi
 codesign --force --sign "$identity" "$app"
 echo "Built: $PWD/$app"

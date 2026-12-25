@@ -19,5 +19,7 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
-codesign --force --sign "Apple Development" "$app"
+identity="-"
+if security find-identity -v -p codesigning | grep -q "Apple Development"; then identity="Apple Development"; fi
+codesign --force --sign "$identity" "$app"
 echo "Built: $PWD/$app"
