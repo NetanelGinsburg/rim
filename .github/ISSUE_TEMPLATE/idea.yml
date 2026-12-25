@@ -1,0 +1,11 @@
+name: Idea or new pad
+description: Suggest a feature, or controls for an app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Rim to do?
+      description: For a new pad, name the app and the controls you'd put on each edge.
+    validations:
+      required: true
