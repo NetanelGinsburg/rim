@@ -1,6 +1,7 @@
 import Foundation
 
-// The pads Rim starts with. Shortcuts were read from each app's own menus on 2026-12-25.
+// The pads Rim starts with. Shortcuts come from each app's own menus or its maker's documentation (2026-12-25);
+// docs/presets.md says why each control was chosen.
 
 extension PadLibrary {
     public static let standard = PadLibrary(everyday: .everyday, pads: [.browser, .claude, .bambuStudio, .whatsApp])
@@ -22,6 +23,11 @@ extension EdgeControl {
         back: Command("Previous tab", "chevron.left", .key(.tab, [.control, .shift])),
         forward: Command("Next tab", "chevron.right", .key(.tab, .control)),
         spacing: 8))
+    static let pages = EdgeControl.steps(StepControl(
+        "Back and forward",
+        back: Command("Back", "arrow.left", .key(.leftBracket, .command)),
+        forward: Command("Forward", "arrow.right", .key(.rightBracket, .command)),
+        spacing: 9))
     static let chats = EdgeControl.steps(StepControl(
         "Chats",
         back: Command("Previous chat", "chevron.left", .key(.leftBracket, [.command, .shift])),
@@ -34,7 +40,7 @@ extension EdgeControl {
         spacing: 2.5))
 
     /// Ready-made choices, in the order they are offered.
-    public static let choices: [EdgeControl] = [.undo, .zoom, .apps, .tabs, .chats, .layers]
+    public static let choices: [EdgeControl] = [.undo, .zoom, .apps, .tabs, .pages, .chats, .layers]
 
     public var title: String {
         switch self {
@@ -72,40 +78,41 @@ extension Pad {
 
     public static let browser = Pad(
         id: "browser", name: "Browser", apps: ["com.google.Chrome", "com.brave.Browser", "com.apple.Safari"],
-        left: .undo, right: .zoom, bottom: .tabs,
+        left: .pages, right: .zoom, bottom: .tabs,
         buttons: [
             Command("New tab", "plus", .key(.t, .command)),
+            Command("Close tab", "xmark", .key(.w, .command)),
             Command("Reopen tab", "arrow.counterclockwise", .key(.t, [.command, .shift])),
             .copyLink,
-            .screenshot,
         ])
 
     public static let claude = Pad(
         id: "claude", name: "Claude", apps: ["com.anthropic.claudefordesktop"],
         left: .undo, right: .zoom, bottom: .chats,
         buttons: [
-            Command("New chat", "square.and.pencil", .key(.n, .command)),
-            Command("Search", "magnifyingglass", .key(.k, [.command, .shift])),
-            .snapAndPaste,
+            Command("Approve", "checkmark", .key(.returnKey, .command)),
+            Command("Next waiting", "bell", .key(.j, [.command, .shift])),
+            .screenshot,
             Command("Stop", "stop.circle", .key(.escape)),
         ])
 
+    /// The buttons follow the order of a print: place it, spread the parts out, slice, print.
     public static let bambuStudio = Pad(
         id: "bambu-studio", name: "Bambu Studio", apps: ["com.bambulab.bambu-studio"],
         left: .undo, right: .layers, bottom: .apps,
         buttons: [
-            Command("Slice", "square.3.layers.3d", .key(.r, .command)),
-            Command("Arrange", "square.grid.2x2", .key(.a)),
-            Command("Rotate", "rotate.3d", .key(.r)),
             Command("Lay flat", "arrow.down.to.line", .key(.f)),
+            Command("Arrange", "square.grid.2x2", .key(.a)),
+            Command("Slice", "square.3.layers.3d", .key(.r, .command)),
+            Command("Print", "printer", .key(.g, [.command, .shift])),
         ])
 
     public static let whatsApp = Pad(
         id: "whatsapp", name: "WhatsApp", apps: ["net.whatsapp.WhatsApp"],
         left: .undo, right: .zoom, bottom: .chats,
         buttons: [
-            Command("New chat", "square.and.pencil", .key(.n, .command)),
             Command("Search", "magnifyingglass", .key(.f, .command)),
+            Command("Mark unread", "envelope.badge", .key(.u, [.command, .shift])),
             Command("Send photo", "photo", .key(.p, [.control, .shift])),
             .snapAndPaste,
         ])

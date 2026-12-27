@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4 (2026-12-25)
+
+- Find best controls: an AI sets up the pad for any app, from its menus or from free web research, with no account
+- Better starting pads, with the [reasons](docs/presets.md). Pads you have edited stay as they are; choose
+  Edit pad → Reset to original to get the new one
+- Better icons for commands from menus
+
 ## 0.3 (2026-12-25)
 
 - Describe what you want, and Rim suggests matching commands

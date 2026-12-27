@@ -10,6 +10,7 @@ final class Controller {
     var isPaused = false { didSet { if isPaused { hold(false) } } }
 
     let store: PadStore
+    let researcher: PadResearcher
     let preferences: Preferences
     /// What the finger is doing, for the window and the menu.
     private(set) var live: PadEngine.Snapshot
@@ -31,6 +32,7 @@ final class Controller {
     init() {
         let isDemo = CommandLine.arguments.contains { $0 == "--demo" || $0 == "--settings" }
         store = PadStore(file: isDemo ? nil : .standard)
+        researcher = PadResearcher(store: store)
         preferences = Preferences(defaults: isDemo ? nil : .standard)
         let relay = OutputRelay()
         engine = PadEngine(surface: Trackpad.shared.surface, pad: store.library.everyday) { relay.send($0) }

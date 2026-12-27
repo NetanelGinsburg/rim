@@ -71,21 +71,23 @@ enum SymbolGuess {
     private static let words: [(String, String)] = [
         ("screenshot", "camera.viewfinder"), ("reopen", "arrow.counterclockwise"), ("reload", "arrow.clockwise"),
         ("refresh", "arrow.clockwise"), ("undo", "arrow.uturn.backward"), ("redo", "arrow.uturn.forward"),
-        ("zoom in", "plus.magnifyingglass"), ("zoom out", "minus.magnifyingglass"), ("find", "magnifyingglass"),
+        ("zoom in", "plus.magnifyingglass"), ("zoom out", "minus.magnifyingglass"),
+        ("previous", "chevron.left"), ("next", "chevron.right"), ("back", "chevron.left"), ("forward", "chevron.right"),
+        ("smaller", "textformat.size.smaller"), ("bigger", "textformat.size.larger"), ("find", "magnifyingglass"),
         ("search", "magnifyingglass"), ("bookmark", "bookmark"), ("download", "arrow.down.circle"),
         ("delete", "trash"), ("remove", "trash"), ("duplicate", "plus.square.on.square"), ("copy", "doc.on.doc"),
         ("paste", "clipboard"), ("cut", "scissors"), ("save", "square.and.arrow.down"), ("export", "square.and.arrow.up"),
         ("share", "square.and.arrow.up"), ("print", "printer"), ("open", "folder"), ("folder", "folder"),
         ("photo", "photo"), ("image", "photo"), ("call", "phone"), ("chat", "bubble.left"), ("message", "bubble.left"),
         ("sidebar", "sidebar.left"), ("full screen", "arrow.up.left.and.arrow.down.right"), ("window", "macwindow"),
-        ("previous", "chevron.left"), ("back", "chevron.left"), ("next", "chevron.right"), ("forward", "chevron.right"),
         ("play", "play"), ("rotate", "rotate.right"), ("lock", "lock"), ("mute", "speaker.slash"), ("group", "square.on.square"),
-        ("settings", "gearshape"), ("close", "xmark"), ("new", "plus"), ("add", "plus"), ("tab", "square.on.square"),
+        ("settings", "gearshape"), ("unread", "envelope.badge"), ("approve", "checkmark"), ("stop", "stop.circle"), ("render", "sparkles"), ("close", "xmark"), ("new", "plus"), ("add", "plus"), ("tab", "square.on.square"),
     ]
 
     static func symbol(for title: String) -> String {
-        let title = title.lowercased()
-        return words.first { title.contains($0.0) }?.1 ?? "command"
+        // Whole words, or "Finder" would look like "find".
+        let title = " " + title.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ") + " "
+        return words.first { title.contains(" \($0.0) ") || title.contains(" \($0.0)s ") }?.1 ?? "command"
     }
 
     static let gallery: [String] = {

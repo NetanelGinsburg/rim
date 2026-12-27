@@ -60,3 +60,26 @@ import Testing
     #expect(KeyStroke(.up).typedText == nil)
     #expect(KeyStroke(.a, .command).typedText == nil)
 }
+
+@Test func `an update improves untouched pads and leaves edited ones alone`() throws {
+    var library = PadLibrary(everyday: .everyday, pads: PadLibrary.version3)
+    library["claude"]?.buttons[1] = Command("Approve.", "command", .key(.returnKey, .command))
+    let mine = library["claude"]
+    library["bambu-studio"]?.apps.append("com.example.slicer")
+    library.updateUntouchedPads()
+    #expect(library["browser"] == .browser)
+    #expect(library["claude"] == mine)
+    #expect(library["bambu-studio"]?.buttons == Pad.bambuStudio.buttons)
+    #expect(library["bambu-studio"]?.apps.count == 2)
+    let once = library
+    library.updateUntouchedPads()
+    #expect(library == once)
+}
+
+@Test func `pads saved by an older version are updated when they are opened`() throws {
+    let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let file = PadFile(url: url)
+    try file.save(PadLibrary(everyday: .everyday, pads: PadLibrary.version3))
+    #expect(file.load() == .standard)
+}

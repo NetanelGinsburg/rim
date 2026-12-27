@@ -10,8 +10,10 @@ Hold **right ⌘** and the edges of your MacBook's trackpad become controls. Let
   tick for every step, and sliding back takes it back.
 - **Top edge:** up to four buttons. They run when you lift your finger.
 - **A different pad for each app.** Rim comes with pads for browsers, Claude, Bambu Studio and WhatsApp, and an
-  everyday pad for everything else. You can add any app.
+  everyday pad for everything else. You can add any app. [Why these controls](docs/presets.md).
 - **Your own controls:** pick commands from an app's menus, open another app, or record a shortcut.
+- **Find best controls:** an AI sets up the pad for any app, and you can undo it or change it afterwards. It researches
+  the app on the web or chooses from the app's own menus. Free, with no account.
 - **Describe what you want** in your own words and Rim suggests matching commands. This runs on your Mac with Apple's
   own model. It sometimes finds nothing, so the full list is always there too.
 
@@ -23,7 +25,12 @@ What you are doing drops down from the notch:
 
 - A MacBook with a haptic (Force Touch) trackpad and macOS 14 or later. The display is designed for a notch.
 - Xcode 26 or later, to build it.
-- For "Describe what you want": macOS 26 or later with Apple Intelligence turned on. Everything else works without it.
+- For "Describe what you want" and choosing controls from menus: macOS 26 or later with Apple Intelligence turned on.
+- For web research: Apple Intelligence as above, or the free app [Ollama](https://ollama.com) with the open-source model Qwen
+  (`ollama pull qwen3.5:4b`, a 4 GB download). If you have [Claude Code](https://code.claude.com), Rim can use that too; it
+  counts toward your Claude plan.
+
+Everything else works without these.
 
 Rim has only been tested on one M5 MacBook with macOS 27. If you try it on another Mac, please
 [tell us how it went](../../issues).
@@ -69,10 +76,14 @@ choose the key you hold (right ⌘, right ⌥ or fn) and the edge width, hide th
 
 ## Privacy
 
-- Rim's code makes no network connections and collects nothing.
+- Rim collects nothing, and goes online only when you ask it to research an app.
+- **Research on the web** sends the app's name in a search to [Exa](https://exa.ai), or to [Firecrawl](https://firecrawl.dev) if
+  Exa doesn't answer. Both have a free limit for each person. An AI on your Mac reads the pages they find.
+- **Research with Claude Code** starts your own copy of Claude Code. It sends Claude the app's name and
+  its menu commands, and can search the web but not read your files or run commands.
 - It watches modifier keys and mouse events. It does not read what you type, except the shortcut you press while recording
   one in its window.
-- "Describe what you want" uses Apple's on-device model.
+- "Describe what you want" and "Choose from menus" use Apple's on-device model.
 - Your pads are saved in `~/Library/Application Support/Rim/pads.json`.
 
 ## Good to know

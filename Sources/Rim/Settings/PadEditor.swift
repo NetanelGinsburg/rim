@@ -8,6 +8,7 @@ struct PadEditor: View {
     @Binding var page: SettingsView.Page
     @State private var isAddingApp = false
     @State private var isConfirmingRemoval = false
+    @State private var isChoosingSource = false
 
     private var store: PadStore { controller.store }
     private var isEveryday: Bool { pad.id == store.library.everyday.id }
@@ -16,6 +17,7 @@ struct PadEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header.padding(.horizontal, 24).padding(.top, 4)
+            ResearchBar(researcher: controller.researcher, pad: pad).padding(.horizontal, 24).padding(.top, 12)
             TrackpadDrawing(controller: controller, pad: pad, part: $part, onAddButton: addButton)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -31,6 +33,7 @@ struct PadEditor: View {
         .confirmationDialog("Remove the \(pad.name) pad?", isPresented: $isConfirmingRemoval) {
             Button("Remove", role: .destructive) {
                 let id = pad.id
+                controller.researcher.dismiss(id)
                 page = .pad(store.library.everyday.id)
                 store.update { $0.pads.removeAll { $0.id == id } }
             }
@@ -47,6 +50,16 @@ struct PadEditor: View {
                 Text(subtitle).foregroundStyle(.secondary)
             }
             Spacer()
+            if !isEveryday {
+                Button("Find best controls…") { isChoosingSource = true }
+                    .disabled(isResearching)
+                    .popover(isPresented: $isChoosingSource, arrowEdge: .bottom) {
+                        ResearchChooser(app: InstalledApp.name(pad.apps.first ?? "")) { source in
+                            isChoosingSource = false
+                            controller.researcher.start(pad, from: source)
+                        }
+                    }
+            }
             Menu("Edit pad") {
                 if !isEveryday {
                     Button("Also use for another app…") { isAddingApp = true }
@@ -75,6 +88,10 @@ struct PadEditor: View {
                 }
             }
         }
+    }
+
+    private var isResearching: Bool {
+        if case .working = controller.researcher.jobs[pad.id] { true } else { false }
     }
 
     private var subtitle: String {

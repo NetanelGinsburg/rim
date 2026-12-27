@@ -21,6 +21,11 @@ Quit any running copy of Rim before you open a new build.
 | `Sources/Rim` | The app: hold key and pointer, running actions, notch display, menu bar panel |
 | `Sources/Rim/Settings` | Rim's window |
 | `Sources/Rim/Suggester.swift` | "Describe what you want" |
+| `Sources/Rim/PadResearch.swift` | "Find best controls": asks an AI |
+| `Sources/Rim/WebResearch.swift` | Free web research: the search, and the models that read the pages |
+| `Sources/RimCore/WebNotes.swift` | Cuts web pages down to their shortcuts, and checks the AI's picks against them |
+| `Sources/RimCore/PadProposal.swift` | Checks the AI's answer before it reaches a pad |
+| `Sources/RimCore/OlderPads.swift` | Updates pads nobody edited when the starting pads change |
 | `Sources/FeelTest` | A small app for trying vibrations. Run `scripts/feel-test.sh`. |
 | `scripts/icon.swift` | Draws the logo |
 
@@ -34,7 +39,8 @@ Quit any running copy of Rim before you open a new build.
 
 ## Adding a pad
 
-Add it to `StandardPads.swift` with the app's bundle ID. Check every shortcut in the real app first. Shortcuts are sent as
+Add it to `StandardPads.swift` with the app's bundle ID. Check every shortcut in the real app first, and say why you chose it in
+`docs/presets.md`. If you change a pad that was already released, add the old one to `OlderPads.swift`. Shortcuts are sent as
 physical keys, so they also work with non-English keyboard layouts.
 
 ## Screenshots

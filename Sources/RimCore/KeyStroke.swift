@@ -66,6 +66,7 @@ public struct KeyStroke: Hashable, Codable, Sendable {
         public static let a = Key(rawValue: 0), f = Key(rawValue: 3), z = Key(rawValue: 6), c = Key(rawValue: 8)
         public static let v = Key(rawValue: 9), r = Key(rawValue: 15), t = Key(rawValue: 17), u = Key(rawValue: 32)
         public static let p = Key(rawValue: 35), l = Key(rawValue: 37), k = Key(rawValue: 40), n = Key(rawValue: 45)
+        public static let g = Key(rawValue: 5), w = Key(rawValue: 13), j = Key(rawValue: 38), returnKey = Key(rawValue: 36)
         public static let four = Key(rawValue: 21), five = Key(rawValue: 23)
         public static let equal = Key(rawValue: 24), minus = Key(rawValue: 27)
         public static let leftBracket = Key(rawValue: 33), rightBracket = Key(rawValue: 30)
