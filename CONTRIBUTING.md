@@ -48,6 +48,7 @@ Quit any running copy of Rim before you open a new build.
 | `Sources/RimCore/PadProposal.swift` | Finds pairs for slides, and refuses risky commands |
 | `Sources/RimCore/OlderPads.swift` | Updates pads nobody edited when the starting pads change |
 | `Sources/FeelTest` | A small app for trying vibrations. Run `scripts/feel-test.sh`. |
+| `scripts/dmg/` | The window people see when they open the download |
 | `scripts/icon.swift` | Draws the logo |
 
 ## Ideas behind Rim
@@ -81,7 +82,7 @@ build/Rim.app/Contents/MacOS/Rim --demo buttons com.google.Chrome
 
 1. Raise the version in `scripts/build.sh` and `website/latest.json`, and write it in `CHANGELOG.md`.
 2. Run `swift test`, then `scripts/build.sh --release`.
-3. Make a GitHub release with `build/Rim.zip`. Keep that file name: the website's download button uses it.
+3. Make a GitHub release with `build/Rim.dmg`. Keep that file name: the website's download button uses it.
 4. Put `website/` online.
 
 ## Good to know

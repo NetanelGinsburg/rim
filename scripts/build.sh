@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Builds the app into build/ as a normal Mac app. Usage: scripts/build.sh [--release]
-# --release builds for Apple and Intel Macs and makes build/Rim.zip, the file people download.
+# --release builds for Apple and Intel Macs and makes build/Rim.dmg, the file people download.
 set -e
 cd "${0:A:h}/.."
 arch=()
@@ -34,7 +34,10 @@ if security find-identity -v -p codesigning | grep -q "Apple Development"; then 
 codesign --force --sign "$identity" "$app"
 echo "Built: $PWD/$app"
 if [[ "$1" == "--release" ]]; then
-  rm -f build/Rim.zip
-  ditto -c -k --keepParent "$app" build/Rim.zip
-  echo "Zipped: $PWD/build/Rim.zip"
+  # dmgbuild lays out the window without opening it (https://github.com/dmgbuild/dmgbuild)
+  tools=.build/dmgbuild
+  [[ -x $tools/bin/dmgbuild ]] || { python3 -m venv $tools; $tools/bin/pip -q install dmgbuild==1.6.5; }
+  rm -f build/Rim.dmg
+  $tools/bin/dmgbuild -s scripts/dmg/settings.py Rim build/Rim.dmg
+  echo "Packed: $PWD/build/Rim.dmg"
 fi

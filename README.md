@@ -2,7 +2,7 @@
 <h1 align="center">Rim</h1>
 <p align="center"><b>Shortcuts you can feel.</b><br>Hold <b>fn</b> and the edges of your MacBook's trackpad become controls. Let go and it's a normal trackpad again.</p>
 <p align="center">
-  <a href="https://github.com/NetanelGinsburg/rim/releases/latest/download/Rim.zip"><b>Download for Mac</b></a> ·
+  <a href="https://github.com/NetanelGinsburg/rim/releases/latest/download/Rim.dmg"><b>Download for Mac</b></a> ·
   <a href="https://rim-mac.vercel.app">Website</a> ·
   <a href="CHANGELOG.md">What's new</a> ·
   <a href="https://rim-mac.vercel.app/support">Support me</a>
@@ -59,8 +59,9 @@ Change what a shape does, or teach Rim a new one by drawing it three times.
 
 ## Install
 
-1. [Download Rim.zip](https://github.com/NetanelGinsburg/rim/releases/latest/download/Rim.zip), open it and drag **Rim** to your **Applications** folder.
-2. Open Rim. macOS says it can't check it, because Rim isn't registered with Apple's paid developer program. Press **Done**.
+1. [Download Rim.dmg](https://github.com/NetanelGinsburg/rim/releases/latest/download/Rim.dmg), open it and drag **Rim** into **Applications**.
+2. Open Rim from Applications. macOS warns that it can't verify Rim, because Rim isn't registered with Apple's paid developer program.
+   Press **Done**, not Move to Trash.
 3. Go to **System Settings → Privacy & Security**, scroll down and press **Open Anyway**. You only do this once.
 4. Allow Rim under **Accessibility** when it asks. Rim needs this to press shortcuts for you, to read app menus, and to keep
    the pointer still while you slide.
@@ -170,7 +171,7 @@ Quit Rim from the menu bar, then delete it from Applications. To delete your pad
 ## Support and contact
 
 Rim is free, and I make it on my own. If it makes your day a little easier, you can [support me](https://rim-mac.vercel.app/support).
-Questions? Open an [issue](../../issues), or use the contact button on [the website](https://rim-mac.vercel.app).
+Questions? Open an [issue](../../issues), or write to me: my email is at the bottom of [the website](https://rim-mac.vercel.app).
 
 ## Contributing
 

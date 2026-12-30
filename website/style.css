@@ -183,3 +183,9 @@ dialog{box-sizing:border-box;width:min(560px,calc(100vw - 40px));max-height:calc
 dialog[open]{animation:firstin 260ms var(--out)}@keyframes firstin{from{opacity:0;transform:translateY(14px) scale(.97)}}@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 footer .cta{flex-wrap:wrap;justify-content:center;gap:16px 18px;max-width:none}footer .btn .tray{flex:none;margin-left:-4px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}@media(min-width:861px){footer .btn{padding-inline:20px}}
 @media(max-width:860px){footer .cta{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}footer .cta .btn{justify-content:center;padding-inline:10px;font-size:15px}.fm-{display:none}}
+/* the step people miss, in blue */
+dialog li.key{background:var(--blue);color:#fff;border-radius:16px;position:relative;list-style:none;margin:16px 0 4px -1.3em;padding:14px 18px 14px calc(1.3em + 18px)}dialog li.key::before{content:"3.";position:absolute;left:14px;font-weight:700}dialog li.key a{color:inherit;text-underline-offset:3px}dialog li.key a:focus-visible{outline-color:#fff}
+/* Download sits exactly in the middle, with one button on each side */
+@media(min-width:861px){footer .cta{display:grid;grid-template-columns:1fr auto 1fr}footer .cta .btn:first-child{justify-self:end}footer .cta .btn:last-child{justify-self:start}}
+@media(max-width:860px){footer .cta .dl{grid-column:1/-1;order:-1}}
+.facts a{overflow-wrap:anywhere}
