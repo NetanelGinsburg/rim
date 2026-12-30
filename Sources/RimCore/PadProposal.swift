@@ -1,6 +1,6 @@
 import Foundation
 
-/// Controls an AI suggests for an app, before Rim has checked them.
+/// Controls Claude suggests for an app, before `ControlOptions` has checked them.
 public struct PadProposal: Codable, Equatable, Sendable {
     public struct Item: Codable, Equatable, Sendable {
         public var name: String
@@ -28,54 +28,11 @@ public struct PadProposal: Codable, Equatable, Sendable {
     }
 
     public var buttons: [Item]
-    public var left: Slide?
-    public var right: Slide?
-    public var bottom: Slide?
+    public var slides: [Slide]
 
-    public init(buttons: [Item], left: Slide? = nil, right: Slide? = nil, bottom: Slide? = nil) {
+    public init(buttons: [Item], slides: [Slide] = []) {
         self.buttons = buttons
-        self.left = left
-        self.right = right
-        self.bottom = bottom
-    }
-
-    /// The pad with the controls that passed. A slot where nothing passed keeps what it had.
-    /// - Parameter menu: the app's own commands; empty if they couldn't be read.
-    /// - Parameter symbol: a picture for a command name.
-    public func apply(to pad: Pad, menu: [Command], symbol: (String) -> String) -> (pad: Pad, notes: [Note]) {
-        var pad = pad
-        var notes: [Note] = []
-
-        func check(_ item: Item) -> (Command, Note)? {
-            guard let stroke = KeyStroke(label: item.keys), !Self.isRisky(item.name, stroke) else { return nil }
-            let match = menu.first { $0.action == .keys([stroke]) }
-            if let match, Self.isRisky(match.title, stroke) { return nil }
-            let title = String(item.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
-            guard !title.isEmpty else { return nil }
-            let command = Command(title, symbol(match.map { "\(title) \($0.title)" } ?? title), .keys([stroke]))
-            return (command, Note(command: command, why: item.why, isInMenu: match != nil))
-        }
-
-        var seen: Set<Action> = []
-        let checked = buttons.compactMap(check).filter { seen.insert($0.0.action).inserted }.prefix(Pad.maxButtons)
-        if !checked.isEmpty {
-            pad.buttons = checked.map(\.0)
-            notes += checked.map(\.1)
-        }
-        for (path, slide) in [(\Pad.left, left), (\Pad.right, right), (\Pad.bottom, bottom)] {
-            guard let slide, let back = check(slide.back), let forward = check(slide.forward),
-                  back.0.action != forward.0.action else { continue }
-            pad[keyPath: path] = .steps(StepControl(slide.name, back: back.0, forward: forward.0, spacing: 7))
-            notes += [back.1, forward.1]
-        }
-        return (pad, notes)
-    }
-
-    /// Why a control was chosen, and whether the app's menus confirm its shortcut.
-    public struct Note: Hashable, Sendable {
-        public let command: Command
-        public let why: String
-        public let isInMenu: Bool
+        self.slides = slides
     }
 
     /// Never set up without the user asking for it by name: a slip of the finger would cost them something.
@@ -93,39 +50,40 @@ extension PadProposal {
     /// The keyboard's top row already does these.
     private static let topRow = ["volume", "brightness", "mute", "play", "pause"]
 
-    /// Commands worth offering as a button: no quitting, deleting, or housekeeping.
-    public static func buttonCandidates(in menu: [Command]) -> [Command] {
-        let dull = ["hide ", "minimize", "settings", "preferences", "help", "about", "undo", "redo", "cut", "copy", "paste",
-                    "select all", "zoom in", "zoom out", "actual size", "print", "close window", "report", "spelling",
-                    "check document", "full screen", "new window", "use selection", "jump to selection", "always"] + topRow
-        return menu.filter { command in
-            guard case .keys(let strokes) = command.action, let stroke = strokes.first else { return false }
-            let title = command.title.lowercased()
-            return title != "close" && !isRisky(title, stroke) && !dull.contains(where: title.hasPrefix)
-        }
-    }
-
     /// Pairs of opposite commands, such as Previous Tab and Next Tab.
     public static func slides(in menu: [Command]) -> [Slide] {
         let opposites = [("undo", "redo"), ("zoom out", "zoom in"), ("smaller", "bigger"), ("decrease", "increase"),
                          ("previous", "next"), ("backward", "forward"), ("back", "forward"), ("lower", "raise"),
-                         ("down", "up"), ("left", "right")]
+                         ("down", "up"), ("left", "right"), ("outdent", "indent"), ("slower", "faster"), ("fold", "unfold"),
+                         ("collapse", "expand"), ("behind", "front"), ("shorter", "longer")]
+        // "Left sidebar" and "right sidebar" are no steps; "Move left" and "Move right" are.
+        let steps = ["move", "nudge", "rotate", "turn", "seek", "skip", "jump", "go", "step", "trim", "tab", "pane", "layer", "space"]
         let byTitle = Dictionary(menu.map { ($0.title.lowercased(), $0) }) { first, _ in first }
         var slides: [Slide] = []
         for (back, forward) in opposites {
             for command in menu {
                 let words = " \(command.title.lowercased()) "
                 guard words.contains(" \(back) ") else { continue }
+                if back == "left" || back == "down", !steps.contains(where: words.contains) { continue }
                 let other = words.replacingOccurrences(of: " \(back) ", with: " \(forward) ").trimmingCharacters(in: .whitespaces)
                 guard let partner = byTitle[other], let first = command.action.shortcut, let second = partner.action.shortcut,
                       !slides.contains(where: { $0.back.keys == first }) else { continue }
                 slides.append(Slide(
-                    name: "\(command.title) / \(partner.title)",
+                    name: slideName(command.title, partner.title, without: [back, forward]),
                     back: Item(name: command.title, keys: first, why: ""),
                     forward: Item(name: partner.title, keys: second, why: "")))
             }
         }
         return slides.filter { slide in !topRow.contains(where: slide.name.lowercased().contains) }
+    }
+
+    /// What both commands are about: "Tab" for Previous Tab and Next Tab.
+    private static func slideName(_ back: String, _ forward: String, without words: [String]) -> String {
+        if words[0] == "undo" { return "Undo and redo" }
+        if words[0] == "zoom out" { return back.count > 12 ? back.replacing(/(?i)zoom out/, with: "Zoom") : "Zoom" }
+        let kept = back.split(separator: " ").filter { !words.contains($0.lowercased()) }.joined(separator: " ")
+        guard kept.count(where: \.isLetter) > 2, !["to", "in", "at", "the", "open", "select"].contains(kept.split(separator: " ").last?.lowercased()), !words.contains(where: { $0.contains(" ") }) else { return "\(back) / \(forward)" }
+        return kept.prefix(1).uppercased() + kept.dropFirst()
     }
 
     /// The pair that moves between the main things in an app, such as its tabs or chats.

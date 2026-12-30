@@ -69,6 +69,12 @@ enum MenuReader {
 /// A fitting picture for a menu command. The user can change it.
 enum SymbolGuess {
     private static let words: [(String, String)] = [
+        ("upload", "arrow.up.circle"), ("verify", "checkmark.circle"), ("compile", "checkmark.circle"), ("format", "text.alignleft"),
+        ("comment", "text.bubble"), ("monitor", "waveform"), ("plotter", "chart.xyaxis.line"), ("library", "books.vertical"),
+        ("board", "cpu"), ("boards", "cpu"), ("run", "play.circle"), ("debug", "ladybug"), ("list", "list.bullet"), ("heading", "textformat"),
+        ("bold", "bold"), ("italic", "italic"), ("link", "link"), ("layer", "square.3.layers.3d"), ("home", "house"),
+        ("move", "arrow.up.and.down.and.arrow.left.and.right"), ("scale", "arrow.up.left.and.arrow.down.right"), ("hide", "eye.slash"),
+        ("text", "textformat"), ("developer", "hammer"), ("wire", "point.topleft.down.to.point.bottomright.curvepath"),
         ("screenshot", "camera.viewfinder"), ("reopen", "arrow.counterclockwise"), ("reload", "arrow.clockwise"),
         ("refresh", "arrow.clockwise"), ("undo", "arrow.uturn.backward"), ("redo", "arrow.uturn.forward"),
         ("zoom in", "plus.magnifyingglass"), ("zoom out", "minus.magnifyingglass"),

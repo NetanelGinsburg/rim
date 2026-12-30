@@ -11,11 +11,7 @@ struct PreferencesPage: View {
             Text("Settings").font(.title2.weight(.semibold)).padding(.horizontal, 24).padding(.top, 4)
             Form {
                 Section("Trackpad") {
-                    Picker(selection: $preferences.holdKey) {
-                        ForEach(HoldKey.allCases, id: \.self) { Text($0.name) }
-                    } label: {
-                        SettingLabel("Hold", "The key that turns the edges into controls")
-                    }
+                    HoldKeyPicker(preferences: preferences)
                     HapticsPicker(preferences: preferences)
                     LabeledContent {
                         HStack {
@@ -28,20 +24,53 @@ struct PreferencesPage: View {
                     } label: {
                         SettingLabel("Edge width", "Wider is easier to hit, narrower leaves more normal trackpad")
                     }
+                    Picker(selection: $preferences.speed) {
+                        Text("Slow").tag(SlideSpeed.slow)
+                        Text("Normal").tag(SlideSpeed.normal)
+                        Text("Fast").tag(SlideSpeed.fast)
+                    } label: {
+                        SettingLabel("Slide speed", "Faster takes less finger movement for each step")
+                    }
+                    Toggle(isOn: $preferences.drawsShapes) {
+                        SettingLabel("Draw shapes", "When off, the middle stays a normal trackpad")
+                    }
                 }
-                Section("On your Mac") {
+                Section("On your screen") {
+                    Toggle(isOn: $preferences.showsEdges) {
+                        SettingLabel("Show labels at the screen's edges", "While you hold the key: what each slide does, on the left, right and bottom")
+                    }
                     Toggle(isOn: $preferences.showsNotch) {
                         SettingLabel("Show controls under the notch", "You feel the ticks either way")
                     }
+                }
+                Section("Your AI") { ConnectAgent(controller: controller) }
+                Section("On your Mac") {
+                    IgnoredApps(preferences: preferences)
                     LoginToggle()
                     Toggle(isOn: Bindable(controller).isPaused) {
                         SettingLabel("Pause Rim", "Leaves the trackpad completely normal")
                     }
                 }
+                Section("About") { AboutRim() }
             }
             .formStyle(.grouped)
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+struct HoldKeyPicker: View {
+    @Bindable var preferences: Preferences
+
+    var body: some View {
+        Picker(selection: $preferences.holdKey) {
+            ForEach(HoldKey.quiet, id: \.self) { Text($0.name) }
+            Section("Two keys together") { ForEach(HoldKey.pairs, id: \.self) { Text($0.name) } }
+            Section("Left side") { ForEach(HoldKey.busy, id: \.self) { Text($0.name) } }
+        } label: {
+            SettingLabel("Hold", HoldKey.busy.contains(preferences.holdKey)
+                ? "Rim also wakes when you use this key in a shortcut" : "The key that turns the edges into controls")
+        }
     }
 }
 

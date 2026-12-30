@@ -35,12 +35,14 @@ private struct ActionList: View {
     @State private var isReading = false
     @State private var installed: [String] = []
     @State private var isRecording = false
+    @State private var isTyping = false
+    @State private var text = ""
     @State private var answer = Answer.none
     @State private var asking: Task<Void, Never>?
 
     private enum Answer: Equatable {
-        case none, thinking, failed
-        case found([Command])
+        case none, thinking, searchingWeb, failed, searchLimit
+        case found(ShortcutMaker.Result)
     }
     private let canAsk = Suggester.isAvailable
 
@@ -50,15 +52,23 @@ private struct ActionList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TextField(canAsk ? "Describe what you want" : "Search actions", text: $search)
-                .onSubmit(ask)
-                .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading).padding(12)
+            TextField(canAsk ? "Describe it in your own words" : "Search actions", text: $search)
+                .onSubmit(submit)
+                .textFieldStyle(.roundedBorder).multilineTextAlignment(.leading)
+                .aiRim(isThinking, cornerRadius: 6)
+                .padding(12)
+                .zIndex(1) // the light falls over the list
             Divider()
             List {
-                if canAsk, !search.isEmpty { suggestions }
+                if !meantApps.isEmpty {
+                    ForEach(meantApps, id: \.self) { row($0, detail: $0 == meantApps.first ? "↩" : nil) }
+                } else if canAsk, !search.isEmpty {
+                    suggestions
+                }
                 if !apps.isEmpty { appSection }
                 section("Works everywhere", Command.everywhere)
-                section("Open an app", openCommands)
+                if !search.isEmpty { section("Works in most apps", Command.system) }
+                section("Open an app", openCommands.filter { !meantApps.contains($0) })
             }
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
@@ -84,28 +94,53 @@ private struct ActionList: View {
         installed.map { Command(InstalledApp.name($0), "arrow.up.forward.app", .openApp(bundleID: $0)) }
     }
 
+    /// "Open Claude" needs no AI, so it shows while typing.
+    private var meantApps: [Command] { search.isEmpty ? [] : WishMatch.apps(in: search, among: openCommands) }
+
+    private var isThinking: Bool { answer == .thinking || answer == .searchingWeb }
+
+    private func submit() {
+        if let app = meantApps.first { onPick(app) } else { ask() }
+    }
+
     @ViewBuilder private var suggestions: some View {
         switch answer {
         case .none:
-            PickerRow(title: "Find what fits “\(search)”", detail: "↩") { Image(systemName: "sparkle.magnifyingglass") } action: { ask() }
-        case .thinking:
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Looking for a match…").foregroundStyle(.secondary)
-            }
-            .padding(6)
+            PickerRow(title: "Find or make “\(search)”", detail: "↩") { AISymbol() } action: { ask() }
+        case .thinking: waiting("Looking for a match…")
+        case .searchingWeb: waiting("Not in the menus. Searching the web…")
         case .failed:
-            Text("That didn't work. Try saying it another way.").foregroundStyle(.secondary).padding(6)
-        case .found(let commands):
+            Text("That didn't work. Check your internet connection, or say it another way.").foregroundStyle(.secondary).padding(6)
+        case .searchLimit:
+            Text("The free web search is used up for now. Try again later, or record the shortcut below.").foregroundStyle(.secondary).padding(6)
+        case .found(let result):
             Section {
-                if commands.isEmpty {
-                    Text("Nothing here does that. If the app has a shortcut for it, record it below.")
+                if result.commands.isEmpty {
+                    Text("No shortcut found for that. Say it another way, or record one below.")
                         .foregroundStyle(.secondary)
                         .padding(6)
                 }
-                ForEach(commands, id: \.self) { row($0) }
+                ForEach(result.commands, id: \.self) { row($0) }
+            } footer: {
+                if result.isUnsure {
+                    Text("Not sure about this one. These come closest.").font(.callout).foregroundStyle(.secondary)
+                } else if result.isFromWeb, !result.commands.isEmpty {
+                    Text("Found on the web. Try it once to check that it's right.").font(.callout).foregroundStyle(.secondary)
+                }
             }
         }
+    }
+
+    private func waiting(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                AISymbol(isWorking: true).frame(width: 22)
+                Text(text).foregroundStyle(.secondary)
+            }
+            .padding(6)
+            AIPlaceholderRows()
+        }
+        .listRowSeparator(.hidden)
     }
 
     private func ask() {
@@ -115,11 +150,18 @@ private struct ActionList: View {
         answer = .thinking
         let app = apps.first.map(InstalledApp.name)
         let extras = PadLibrary.standard.pad(for: apps.first).buttons
-        let offered = extras + Command.everywhere + menu + openCommands
+        let offered = extras + Command.everywhere + menu + Command.system + openCommands
         asking = Task {
-            let found = try? await Suggester.commands(for: wish, app: app, from: offered)
+            var new = Answer.failed
+            do {
+                new = .found(try await ShortcutMaker.make(wish, app: app, from: offered) {
+                    if !Task.isCancelled { answer = .searchingWeb }
+                })
+            } catch PadResearch.Failure.searchLimit {
+                new = .searchLimit
+            } catch {}
             guard !Task.isCancelled else { return }
-            answer = found.map(Answer.found) ?? .failed
+            answer = new
         }
     }
 
@@ -139,7 +181,7 @@ private struct ActionList: View {
     }
 
     @ViewBuilder private func section(_ title: String, _ commands: [Command]) -> some View {
-        let shown = commands.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
+        let shown = commands.filter { search.isEmpty || WishMatch.fits(search, $0.title) }
         if !shown.isEmpty {
             Section(title) {
                 ForEach(shown, id: \.self) { row($0) }
@@ -147,8 +189,8 @@ private struct ActionList: View {
         }
     }
 
-    private func row(_ command: Command) -> some View {
-        PickerRow(title: command.title, detail: command.action.shortcut) {
+    private func row(_ command: Command, detail: String? = nil) -> some View {
+        PickerRow(title: command.title, detail: detail ?? command.action.shortcut) {
             if case .openApp(let bundleID) = command.action {
                 AppIcon(bundleID: bundleID, size: 20)
             } else {
@@ -159,16 +201,27 @@ private struct ActionList: View {
         }
     }
 
+    private func useText() { if !text.isEmpty { onPick(.typing(text)) } }
+
     private var recorder: some View {
         HStack {
             if isRecording {
                 Text("Press the shortcut now")
                 Spacer()
                 Button("Cancel") { isRecording = false }
+            } else if isTyping {
+                TextField("Text", text: $text, prompt: Text("What to type"))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.leading)
+                    .onSubmit(useText)
+                Button("Cancel") { isTyping = false }
+                Button("Use", action: useText).disabled(text.isEmpty)
             } else {
                 Text("Not in the list?").foregroundStyle(.secondary)
                 Spacer()
-                Button("Record a shortcut…") { isRecording = true }
+                Button("Type text…") { isTyping = true }
+                Button("Record shortcut…") { isRecording = true }
             }
         }
         .background {

@@ -12,33 +12,39 @@ final class Controller {
     let store: PadStore
     let researcher: PadResearcher
     let preferences: Preferences
+    let agents: AgentDesk
     /// What the finger is doing, for the window and the menu.
     private(set) var live: PadEngine.Snapshot
     private(set) var fingers: [Touch] = []
     /// The pad open in Rim's window. It is the one being tried there.
     var editedPad: Pad.ID = "everyday" { didSet { refreshPad() } }
+    /// Gets each drawing while the user teaches a new shape.
+    @ObservationIgnored var onDrawn: (([CGPoint]) -> Void)? { didSet { refreshShapes() } }
     /// How many views are drawing fingers; nobody watching means nothing to update.
     @ObservationIgnored var watchers = 0
     private let engine: PadEngine
     private let notch = NotchModel()
+    private let edges = EdgeLabels()
     private let switcher = AppSwitcher()
     private let runner = ActionRunner()
     @ObservationIgnored private var panel: NotchPanel?
     @ObservationIgnored private var tap: InputTap?
     @ObservationIgnored private var last: PadEngine.Snapshot?
-    @ObservationIgnored private var frontApp: String?
+    private var frontApp: String?
     @ObservationIgnored private lazy var settings = SettingsWindow(controller: self)
 
     init() {
         let isDemo = CommandLine.arguments.contains { $0 == "--demo" || $0 == "--settings" }
         store = PadStore(file: isDemo ? nil : .standard)
         researcher = PadResearcher(store: store)
-        preferences = Preferences(defaults: isDemo ? nil : .standard)
+        let preferences = Preferences(defaults: isDemo ? nil : .standard)
+        self.preferences = preferences
+        agents = AgentDesk(store: store, researcher: researcher, preferences: preferences)
         let relay = OutputRelay()
         engine = PadEngine(surface: Trackpad.shared.surface, pad: store.library.everyday) { relay.send($0) }
         live = engine.snapshot
         preferences.onChange = { [weak self] in self?.applyPreferences() }
-        store.onChange = { [weak self] _ in self?.refreshPad() }
+        store.onChange = { [weak self] _ in self?.refreshPad(); self?.refreshShapes() }
         relay.handler = { [weak self] output in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.perform(output) } }
         }
@@ -50,11 +56,13 @@ final class Controller {
         self.panel = panel
         observeApps()
         applyPreferences()
+        refreshShapes()
         if showDemo() || showSettingsDemo() { return }
         // Once, so the first launch shows something. Later launches stay quiet in the menu bar.
-        if !UserDefaults.standard.bool(forKey: "hasOpened") {
+        let isFirstLaunch = !UserDefaults.standard.bool(forKey: "hasOpened")
+        if isFirstLaunch {
             UserDefaults.standard.set(true, forKey: "hasOpened")
-            open(.guide)
+            open(.welcome)
         }
 
         guard Trackpad.shared.isAvailable, Haptics.shared.isAvailable else {
@@ -62,8 +70,9 @@ final class Controller {
             return
         }
         let engine = engine
-        tap = InputTap(holdKey: preferences.holdKey, ownsFinger: { engine.ownsFinger }, onHold: { [weak self] in self?.hold($0) })
-        if !AXIsProcessTrusted() { askForPermission() }
+        tap = InputTap(holdKey: preferences.holdKey, ownsFinger: { engine.ownsFinger }, onClick: { engine.click() }, onHold: { [weak self] in self?.hold($0) })
+        // The introduction explains it first and has a button for it.
+        if !AXIsProcessTrusted(), !isFirstLaunch { askForPermission() }
         Task { await waitForPermission() }
     }
 
@@ -77,7 +86,10 @@ final class Controller {
         }
     }
 
-    func stop() { tap?.releasePointer() }
+    func stop() {
+        tap?.releasePointer()
+        agents.stop()
+    }
 
     func askForPermission() {
         // The value of kAXTrustedCheckOptionPrompt, which Swift 6 will not let us read.
@@ -85,7 +97,7 @@ final class Controller {
     }
 
     private func hold(_ held: Bool) {
-        guard held != engine.snapshot.isHeld, !(held && isPaused) else { return }
+        guard held != engine.snapshot.isHeld, !(held && (isPaused || isLeftAlone)) else { return }
         let snapshot = engine.setHeld(held)
         show(snapshot)
         if !held { notch.keyReleased() }
@@ -94,15 +106,24 @@ final class Controller {
     private func applyPreferences() {
         Haptics.shared.use(preferences.haptics)
         engine.setEdge(preferences.edge)
+        engine.setSpeed(preferences.speed)
+        refreshShapes()
+        if isLeftAlone { hold(false) }
         if tap?.holdKey != preferences.holdKey {
             hold(false)
             tap?.holdKey = preferences.holdKey
         }
         notch.isEnabled = preferences.showsNotch
+        edges.isEnabled = preferences.showsEdges
+        edges.update(live)
+        agents.isOn = preferences.allowsAgents
     }
 
     /// In Rim's own window every touch is practice: it ticks and shows, but presses nothing.
     var isPractising: Bool { frontApp == Bundle.main.bundleIdentifier }
+
+    /// The user wants a normal trackpad in the app in front.
+    var isLeftAlone: Bool { frontApp.map(preferences.ignoredApps.contains) ?? false }
 
     private func show(_ snapshot: PadEngine.Snapshot, _ touches: [Touch] = []) {
         if watchers > 0 {
@@ -114,6 +135,7 @@ final class Controller {
         live = snapshot
         tap?.ownershipChanged()
         notch.update(snapshot, switcher: switcher)
+        edges.update(snapshot)
     }
 
     private func perform(_ output: PadEngine.Output) {
@@ -121,6 +143,7 @@ final class Controller {
         case .run(let action): if !isPractising { runner.run(action) }
         case .appStep(let amount): switcher.step(amount)
         case .chooseApp: if !isPractising { switcher.choose() }
+        case .drew(let points): if isPractising { onDrawn?(points) }
         case .cancelApp, .tick, .bump: break
         }
     }
@@ -143,7 +166,9 @@ final class Controller {
     private func activated(_ app: NSRunningApplication) {
         switcher.noteActivation(of: app)
         frontApp = app.bundleIdentifier
+        if isLeftAlone { hold(false) }
         refreshPad()
+        refreshShapes()
     }
 
     private func refreshPad() {
@@ -151,14 +176,17 @@ final class Controller {
         show(engine.use(edited ?? store.library.pad(for: frontApp)))
     }
 
+    /// Teaching only happens in Rim's own window; everywhere else the shapes keep working.
+    private func refreshShapes() { engine.use(preferences.drawsShapes ? store.library.shapes : [], isTeaching: isPractising && onDrawn != nil) }
+
     func open(_ page: SettingsView.Page) { settings.show(.init(page: page)) }
 
-    /// `--settings [pad id|guide|settings|menu] [left|right|bottom|0-3] [--light]` opens the window without saving anything, for screenshots.
+    /// `--settings [pad id|guide|welcome|settings|menu] [left|right|bottom|0-3] [--light]` opens the window without saving anything, for screenshots.
     private func showSettingsDemo() -> Bool {
         let arguments = CommandLine.arguments
         guard let flag = arguments.firstIndex(of: "--settings") else { return false }
         var start = SettingsView.Start()
-        if arguments.count > flag + 1 { start.page = ["guide": .guide, "settings": .settings][arguments[flag + 1]] ?? .pad(arguments[flag + 1]) }
+        if arguments.count > flag + 1 { start.page = ["guide": .guide, "welcome": .welcome, "settings": .settings, "shapes": .shapes][arguments[flag + 1]] ?? .pad(arguments[flag + 1]) }
         if arguments.count > flag + 2 {
             start.part = switch arguments[flag + 2] {
             case "left": .left

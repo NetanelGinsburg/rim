@@ -81,5 +81,46 @@ import Testing
     defer { try? FileManager.default.removeItem(at: url) }
     let file = PadFile(url: url)
     try file.save(PadLibrary(everyday: .everyday, pads: PadLibrary.version3))
-    #expect(file.load() == .standard)
+    // Pads that came later, such as Spotify, are not added to a library someone already has.
+    let old = Set(PadLibrary.version3.map(\.id))
+    #expect(file.load() == PadLibrary(everyday: .everyday, pads: PadLibrary.standard.pads.filter { old.contains($0.id) }))
+}
+
+/// A library saved before Rim noted which starting pads it had offered.
+private func olderFile(_ library: PadLibrary) throws -> Data {
+    var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(library)) as? [String: Any])
+    json["defaults"] = nil
+    return try JSONSerialization.data(withJSONObject: json)
+}
+
+@Test func `an untouched everyday pad gets the video edge, an edited one stays`() throws {
+    var library = PadLibrary.standard
+    library.everyday.bottom = .apps
+    var old = try JSONDecoder().decode(PadLibrary.self, from: olderFile(library))
+    old.updateUntouchedPads()
+    #expect(old.everyday.bottom == .video)
+
+    library.everyday.buttons.removeLast()
+    var edited = try JSONDecoder().decode(PadLibrary.self, from: olderFile(library))
+    edited.updateUntouchedPads()
+    #expect(edited.everyday.bottom == .apps)
+}
+
+@Test func `browsers get the video edge, Claude keeps its chats`() throws {
+    var library = PadLibrary.standard
+    let index = try #require(library.pads.firstIndex { $0.id == "browser" })
+    library.pads[index].bottom = .tabs
+    library.pads[index].apps.append("org.mozilla.firefox")
+    var old = try JSONDecoder().decode(PadLibrary.self, from: olderFile(library))
+    old.updateUntouchedPads()
+    #expect(old.pad(for: "org.mozilla.firefox").bottom == .video)
+    #expect(old.pad(for: "com.anthropic.claudefordesktop").bottom == .chats)
+}
+
+@Test func `choosing to switch apps again stays chosen`() throws {
+    var library = PadLibrary.standard
+    library.everyday.bottom = .apps
+    var saved = try JSONDecoder().decode(PadLibrary.self, from: JSONEncoder().encode(library))
+    saved.updateUntouchedPads()
+    #expect(saved.everyday.bottom == .apps)
 }

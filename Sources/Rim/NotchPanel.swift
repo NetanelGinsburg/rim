@@ -10,8 +10,13 @@ final class NotchPanel {
 
     init(model: NotchModel) {
         self.model = model
-        panel = NSPanel(
-            contentRect: CGRect(origin: .zero, size: Self.size),
+        panel = Self.overlay()
+    }
+
+    /// See-through, above everything, in every space.
+    static func overlay() -> NSPanel {
+        let panel = NSPanel(
+            contentRect: CGRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -21,6 +26,7 @@ final class NotchPanel {
         panel.level = .screenSaver
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.appearance = NSAppearance(named: .darkAqua)
+        return panel
     }
 
     func place() {

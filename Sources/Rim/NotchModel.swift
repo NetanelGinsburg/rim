@@ -7,6 +7,8 @@ final class NotchModel {
         case buttons(touched: Int?, ran: Int?)
         case steps(StepControl, count: Int, isForward: Bool)
         case apps(selection: Int)
+        case drawing([CGPoint])
+        case drawn(PadEngine.Drawing)
     }
 
     private(set) var display: Display?
@@ -18,7 +20,7 @@ final class NotchModel {
     private var pending: Task<Void, Never>?
 
     /// Holding right ⌘ for an ordinary shortcut must not flash the notch.
-    private static let hintDelay = Duration.milliseconds(350)
+    static let hintDelay = Duration.milliseconds(350)
     private static let linger = Duration.milliseconds(600)
 
     func update(_ snapshot: PadEngine.Snapshot, switcher: AppSwitcher) {
@@ -33,14 +35,17 @@ final class NotchModel {
         case .right: show(snapshot.pad.right, snapshot, switcher)
         case .bottom: show(snapshot.pad.bottom, snapshot, switcher)
         case .middle:
-            show(nil)
+            show(snapshot.stroke.isEmpty ? nil : .drawing(snapshot.stroke))
         case nil:
             if let ran = snapshot.ranButton, display != .buttons(touched: nil, ran: ran) {
                 show(.buttons(touched: nil, ran: ran))
                 settle(held: snapshot.isHeld)
+            } else if let drawing = snapshot.drawing, display != .drawn(drawing) {
+                show(.drawn(drawing))
+                settle(held: snapshot.isHeld)
             } else if snapshot.isHeld {
                 if pending == nil { settle(held: true) }
-            } else if snapshot.ranButton == nil, !isShowingResult {
+            } else if snapshot.ranButton == nil, snapshot.drawing == nil, !isShowingResult {
                 show(nil)
             }
         }
@@ -54,7 +59,10 @@ final class NotchModel {
     }
 
     private var isShowingResult: Bool {
-        if case .buttons(_, ran: .some) = display { true } else { false }
+        switch display {
+        case .buttons(_, ran: .some), .drawn: true
+        default: false
+        }
     }
 
     private func show(_ control: EdgeControl, _ snapshot: PadEngine.Snapshot, _ switcher: AppSwitcher) {

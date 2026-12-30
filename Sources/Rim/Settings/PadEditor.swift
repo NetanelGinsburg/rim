@@ -9,6 +9,7 @@ struct PadEditor: View {
     @State private var isAddingApp = false
     @State private var isConfirmingRemoval = false
     @State private var isChoosingSource = false
+    @State private var isChoosingControls = false
 
     private var store: PadStore { controller.store }
     private var isEveryday: Bool { pad.id == store.library.everyday.id }
@@ -17,8 +18,10 @@ struct PadEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header.padding(.horizontal, 24).padding(.top, 4)
-            ResearchBar(researcher: controller.researcher, pad: pad).padding(.horizontal, 24).padding(.top, 12)
+            ResearchBar(researcher: controller.researcher, pad: pad) { isChoosingControls = true }
+                .padding(.horizontal, 24).padding(.top, 12)
             TrackpadDrawing(controller: controller, pad: pad, part: $part, onAddButton: addButton)
+                .aiRim(isAIWorking, cornerRadius: 14)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.horizontal, 24)
@@ -28,6 +31,15 @@ struct PadEditor: View {
                 .id(pad.id)
                 .frame(height: 250)
             hint
+        }
+        .onChange(of: options != nil) { _, isFound in isChoosingControls = isFound }
+        .sheet(isPresented: $isChoosingControls) {
+            if let options {
+                OptionsSheet(app: pad.name, options: options) { change in
+                    isChoosingControls = false
+                    if let change { controller.researcher.apply(pad.id, change) }
+                }
+            }
         }
         .onChange(of: controller.live) { _, live in selectTouched(live) }
         .confirmationDialog("Remove the \(pad.name) pad?", isPresented: $isConfirmingRemoval) {
@@ -57,6 +69,9 @@ struct PadEditor: View {
                         ResearchChooser(app: InstalledApp.name(pad.apps.first ?? "")) { source in
                             isChoosingSource = false
                             controller.researcher.start(pad, from: source)
+                        } onConnect: {
+                            isChoosingSource = false
+                            page = .settings
                         }
                     }
             }
@@ -90,8 +105,16 @@ struct PadEditor: View {
         }
     }
 
+    private var options: ControlOptions? {
+        if case .found(let options) = controller.researcher.jobs[pad.id] { options } else { nil }
+    }
+
     private var isResearching: Bool {
         if case .working = controller.researcher.jobs[pad.id] { true } else { false }
+    }
+
+    private var isAIWorking: Bool {
+        if case .working(let source) = controller.researcher.jobs[pad.id] { source.usesAI } else { false }
     }
 
     private var subtitle: String {

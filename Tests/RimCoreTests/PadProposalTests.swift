@@ -1,7 +1,6 @@
 import Testing
 @testable import RimCore
 
-private func item(_ name: String, _ keys: String) -> PadProposal.Item { .init(name: name, keys: keys, why: "Because") }
 private func menu(_ commands: [(String, String)]) -> [Command] {
     commands.map { Command($0.0, "command", .keys([KeyStroke(label: $0.1)!])) }
 }
@@ -17,29 +16,6 @@ func `shortcuts are read however they are written`(text: String, label: String) 
 @Test(arguments: ["", "⌘", "Click", "G then X", "⌘K ⌘S", "Fn+E"])
 func `text that is not one shortcut is refused`(text: String) {
     #expect(KeyStroke(label: text) == nil)
-}
-
-@Test func `risky and made-up suggestions never reach the pad`() {
-    let proposal = PadProposal(
-        buttons: [item("Finish", "⌘Q"), item("Delete all", "⇧⌘D"), item("Tidy up", "⇧⌘D"), item("Slice", "⌘R"), item("Slice again", "⌘R"), item("Zap", "Left click")],
-        left: .init(name: "Views", back: item("Top", "⌘1"), forward: item("Wipe", "⌘⌫")))
-    let result = proposal.apply(to: .everyday, menu: menu([("Delete all", "⇧⌘D")])) { _ in "star" }
-    #expect(result.pad.buttons.map(\.title) == ["Slice"])
-    #expect(result.pad.left == Pad.everyday.left)
-    #expect(result.notes.map(\.isInMenu) == [false])
-}
-
-@Test func `an answer with nothing usable changes nothing`() {
-    let result = PadProposal(buttons: [item("", "⌘R"), item("Hmm", "nope")]).apply(to: .claude, menu: []) { _ in "star" }
-    #expect(result.pad == .claude)
-    #expect(result.notes.isEmpty)
-}
-
-@Test func `at most four buttons are set, and the app's menus confirm them`() {
-    let proposal = PadProposal(buttons: ["A", "B", "C", "D", "E"].map { item("Do \($0)", "⌘\($0)") })
-    let result = proposal.apply(to: .everyday, menu: menu([("Do A", "⌘A")])) { _ in "star" }
-    #expect(result.pad.buttons.count == 4)
-    #expect(result.notes.map(\.isInMenu) == [true, false, false, false])
 }
 
 @Test func `opposite menu commands become slides`() {
@@ -60,5 +36,4 @@ func `text that is not one shortcut is refused`(text: String) {
     #expect(PadProposal.moving(among: slides)?.back.name == "Previous Tab")
     #expect(PadProposal.moving(among: slides.filter { !$0.name.contains("Tab") })?.back.name == "Back")
     #expect(PadProposal.moving(among: slides.filter { $0.name.contains("Find") }) == nil)
-    #expect(!PadProposal.buttonCandidates(in: commands).contains { $0.title.contains("Volume") })
 }

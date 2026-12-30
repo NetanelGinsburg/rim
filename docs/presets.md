@@ -11,7 +11,7 @@ documentation and one user's habits.
 
 | Where | Does | Why |
 |---|---|---|
-| Bottom | Previous and next tab | In a [2010 study](https://www.dgp.toronto.edu/public_user/ravin/papers/chi2010_tabbedbrowsing.pdf), people switched tabs more often than they went back; only clicking links came first |
+| Bottom | Move through a video | One user's choice: browsers are where most videos play. It presses the arrow keys. "Tabs" is in the list for people who would rather switch tabs |
 | Left | Back and forward | Back was the most used navigation button in [Mozilla's study](https://blog.mozilla.org/labs/2010/07/interactive-heat-map/) |
 | Right | Zoom | |
 | Top | New tab, Close tab, Reopen tab, Copy link | Many tabs are opened for one page and then closed. Reopen sits next to Close, for slips |
@@ -45,3 +45,11 @@ Some shortcut websites list other keys for this app, and they are wrong.
 ## WhatsApp
 
 Search, Mark unread (to answer later), Send photo, and Snap & paste; the bottom edge moves between chats. All from WhatsApp's menus.
+
+## Spotify
+
+The bottom edge moves through the song and the right edge changes Spotify's own volume, which the keyboard's volume keys can't do
+without changing every other sound too. Next song and pause stay out, because the top row has them.
+Top: Search (⌘L), Like (⌥⇧B), Shuffle (⌘S), Repeat (⌘R).
+
+Shortcuts: Spotify's menus (2026-12-31). Like comes from [Spotify's list](https://support.spotify.com/us/article/keyboard-shortcuts/).

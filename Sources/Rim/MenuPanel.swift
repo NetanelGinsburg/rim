@@ -5,6 +5,7 @@ import SwiftUI
 struct MenuPanel: View {
     let controller: Controller
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -26,6 +27,13 @@ struct MenuPanel: View {
             .toggleStyle(.switch)
             .controlSize(.small)
             Divider()
+            Button {
+                dismiss()
+                openURL(AboutRim.support)
+            } label: {
+                Label("Support me", systemImage: "heart.fill").frame(maxWidth: .infinity)
+            }
+            .controlSize(.large)
             HStack {
                 Button("Customize…") { open(.pad(controller.live.pad.id)) }.keyboardShortcut(",")
                 Button("How to use") { open(.guide) }
@@ -35,11 +43,12 @@ struct MenuPanel: View {
         }
         .padding(16)
         .frame(width: 330)
+        .tint(.rim)
     }
 
     private var status: String {
         switch controller.status {
-        case .ready: controller.isPaused ? "Paused" : "Hold \(controller.preferences.holdKey.name)"
+        case .ready: controller.isPaused ? "Paused" : controller.isLeftAlone ? "Off in this app" : "Hold \(controller.preferences.holdKey.name)"
         case .needsPermission: "Needs permission"
         case .noTrackpad: "No trackpad found"
         }

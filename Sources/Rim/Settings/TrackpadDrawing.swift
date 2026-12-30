@@ -10,38 +10,54 @@ struct TrackpadDrawing: View {
     var onAddButton: (() -> Void)?
     /// Pictures only, for the menu.
     var isCompact = false
+    /// Shown in place of what the user does.
+    var demo: DemoFrame?
 
     private static let surface = Trackpad.shared.surface
 
     var body: some View {
         GeometryReader { geometry in
             let scale = geometry.size.width / Self.surface.width
+            let stride = scale * controller.preferences.speed.stretch
             let edge = controller.preferences.edge * scale
             VStack(spacing: 0) {
                 buttons.frame(height: edge)
                 line(vertical: false)
                 HStack(spacing: 0) {
-                    EdgeStrip(control: pad.left, isVertical: true, scale: scale, isSelected: isActive(.left)) { select(.left) }
+                    EdgeStrip(control: pad.left, isVertical: true, stride: stride, isSelected: isActive(.left)) { select(.left) }
                         .frame(width: edge)
                     line(vertical: true)
                     VStack(spacing: 0) {
                         middle.frame(maxWidth: .infinity, maxHeight: .infinity)
                         line(vertical: false)
-                        EdgeStrip(control: pad.bottom, isVertical: false, scale: scale, isSelected: isActive(.bottom)) {
+                        EdgeStrip(control: pad.bottom, isVertical: false, stride: stride, isSelected: isActive(.bottom)) {
                             select(.bottom)
                         }
                         .frame(height: edge)
                     }
                     line(vertical: true)
-                    EdgeStrip(control: pad.right, isVertical: true, scale: scale, isSelected: isActive(.right)) { select(.right) }
+                    EdgeStrip(control: pad.right, isVertical: true, stride: stride, isSelected: isActive(.right)) { select(.right) }
                         .frame(width: edge)
                 }
             }
             .background(Color(nsColor: .controlBackgroundColor))
-            .overlay { FingerDots(controller: controller, size: isCompact ? 18 : 34) }
+            .overlay { 
+                if let demo {
+                    DemoFinger(frame: demo, size: isCompact ? 24 : 34)
+                } else {
+                    FingerDots(controller: controller, size: isCompact ? 18 : 34)
+                }
+            }
             .clipShape(.rect(cornerRadius: 14, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(nsColor: .tertiaryLabelColor))
+            }
+            .overlay {
+                // The rim is awake while the key is held.
+                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.rim, lineWidth: 3)
+                    .opacity(controller.live.isHeld && demo == nil ? 1 : 0)
+                    .animation(.easeOut(duration: 0.15), value: controller.live.isHeld)
+                    .allowsHitTesting(false)
             }
         }
         .onAppear { controller.watchers += 1 }
@@ -53,7 +69,7 @@ struct TrackpadDrawing: View {
         if pad.buttons.isEmpty {
             Group {
                 if let onAddButton {
-                    Button("Add a button", systemImage: "plus", action: onAddButton).buttonStyle(.borderless)
+                    Button("Add a button", systemImage: "plus", action: onAddButton).buttonStyle(.borderless).tint(.rimText)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -76,7 +92,7 @@ struct TrackpadDrawing: View {
     /// Names sit next to the edge they belong to.
     private var middle: some View {
         ZStack {
-            if !isCompact { Text("Normal trackpad").foregroundStyle(.tertiary) }
+            if !isCompact { Text(controller.preferences.drawsShapes && controller.store.library.shapes.contains(where: \.isOn) ? "Draw a shape" : "Normal trackpad").foregroundStyle(.tertiary) }
             HStack {
                 Text(pad.left.title)
                 Spacer()
@@ -92,6 +108,7 @@ struct TrackpadDrawing: View {
     /// Selected while editing, or under the finger.
     private func isActive(_ zone: PadPart) -> Bool {
         if let part { return part.wrappedValue == zone }
+        if let demo { return demo.part == zone }
         guard controller.live.pad.id == pad.id else { return false }
         return switch zone {
         case .left: controller.live.zone == .left
@@ -118,7 +135,7 @@ private struct FingerDots: View {
             ForEach(controller.fingers, id: \.id) { finger in
                 Circle()
                     .fill(.white)
-                    .overlay { Circle().strokeBorder(Color.accentColor, lineWidth: 3) }
+                    .overlay { Circle().strokeBorder(Color.rim, lineWidth: 3) }
                     .frame(width: size, height: size)
                     .position(x: finger.x * geometry.size.width, y: (1 - finger.y) * geometry.size.height)
             }
@@ -127,10 +144,36 @@ private struct FingerDots: View {
     }
 }
 
+private struct DemoFinger: View {
+    let frame: DemoFrame
+    let size: Double
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let finger = frame.finger {
+                Circle()
+                    .fill(.white)
+                    .overlay { Circle().strokeBorder(Color.rim, lineWidth: 3) }
+                    .shadow(color: .black.opacity(0.25), radius: frame.isTouching ? 2 : 6, y: frame.isTouching ? 1 : 4)
+                    .frame(width: size, height: size)
+                    // Higher above the trackpad looks bigger.
+                    .scaleEffect(frame.isTouching ? 1 : 1.25)
+                    .opacity(frame.isTouching ? 1 : 0.6)
+                    .animation(.easeOut(duration: 0.15), value: frame.isTouching)
+                    .position(x: finger.x * geometry.size.width, y: (1 - finger.y) * geometry.size.height)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: frame.finger == nil)
+        .allowsHitTesting(false)
+    }
+}
+
 private struct EdgeStrip: View {
     let control: EdgeControl
     let isVertical: Bool
-    let scale: Double
+    /// Points for each millimetre a control asks for.
+    let stride: Double
     let isSelected: Bool
     let select: () -> Void
 
@@ -167,7 +210,7 @@ private struct EdgeStrip: View {
             case .apps: millimetres = PadEngine.appSpacing
             case .off: return
             }
-            let gap = millimetres * scale
+            let gap = millimetres * stride
             let length = isVertical ? size.height : size.width, middle = length / 2
             let across = (isVertical ? size.width : size.height) / 2
             let reach = Int(middle / gap)
@@ -204,7 +247,7 @@ private struct ZoneButton<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
                 .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .background(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(isHovered ? 0.06 : 0)))
+                .background(isSelected ? AnyShapeStyle(Color.rim) : AnyShapeStyle(.primary.opacity(isHovered ? 0.06 : 0)))
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }

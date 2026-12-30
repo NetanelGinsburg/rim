@@ -19,12 +19,33 @@ Quit any running copy of Rim before you open a new build.
 | `Sources/RimCore/StandardPads.swift` | The pads Rim starts with |
 | `Sources/RimCore/MultitouchLibrary.swift` | Everything that touches Apple's private framework |
 | `Sources/Rim` | The app: hold key and pointer, running actions, notch display, menu bar panel |
+| `Sources/Rim/EdgeLabels.swift` | The labels at the edges of the screen |
 | `Sources/Rim/Settings` | Rim's window |
-| `Sources/Rim/Suggester.swift` | "Describe what you want" |
-| `Sources/Rim/PadResearch.swift` | "Find best controls": asks an AI |
-| `Sources/Rim/WebResearch.swift` | Free web research: the search, and the models that read the pages |
-| `Sources/RimCore/WebNotes.swift` | Cuts web pages down to their shortcuts, and checks the AI's picks against them |
-| `Sources/RimCore/PadProposal.swift` | Checks the AI's answer before it reaches a pad |
+| `Sources/Rim/Settings/WelcomeOptions.swift` | The introduction's page with settings to try |
+| `Sources/Rim/Settings/AboutRim.swift` | Who made Rim, the website link and the terms of use |
+| `Sources/Rim/Settings/UpdateRow.swift` | Check for updates: compares with `website/latest.json` on the website |
+| `Sources/Rim/Theme.swift` | Rim's blue and the practice banner |
+| `Sources/Rim/Settings/SupportSheet.swift` | The support message and its picture. `RimCore/SupportInvite.swift` decides when |
+| `website/` | The website, https://rim-mac.vercel.app (plain files, no build step) |
+| `website-source/` | Blender scripts that draw the website's laptop, rocket and wallpaper |
+| `Sources/Rim/Suggester.swift` | "Describe what you want": picks from a list of commands |
+| `Sources/Rim/ShortcutMaker.swift` | "Describe what you want": understands the words, builds the control, searches the web |
+| `Sources/RimCore/AgentServer.swift`, `AgentTools.swift` | What AI agents say and may do (MCP). Every change is checked here |
+| `Sources/Rim/AgentLink.swift` | `Rim --mcp`, which an agent starts, and how it reaches the running Rim |
+| `Sources/Rim/AgentExtensions.swift` | Rim as Claude's extension and ChatGPT's plugin, and the list of AIs |
+| `Sources/Rim/Settings/WelcomeView.swift`, `WelcomePages.swift` | The introduction on first launch |
+| `Sources/Rim/Settings/Demo.swift` | The finger that shows moves by itself, and the picture of the screen |
+| `Sources/Rim/Settings/ConnectAgent.swift` | The AI connector, in the settings and the introduction |
+| `Sources/Rim/Settings/AILogos.swift` | The AI logos that move around the trackpad |
+| `Sources/Rim/Settings/AIGlow.swift` | The rainbow that shows an AI is working. Used for nothing else |
+| `Sources/RimCore/WishMatch.swift` | Finds apps and commands by name while typing, without AI |
+| `Sources/RimCore/SystemShortcuts.swift` | Shortcuts of macOS itself |
+| `Sources/Rim/PadResearch.swift` | "Find best controls": gathers shortcuts, asks an AI only for their order |
+| `Sources/Rim/WebSearch.swift` | Free web search |
+| `Sources/RimCore/ShortcutList.swift` | Reads shortcuts out of web pages, without an AI |
+| `Sources/RimCore/ControlOptions.swift` | Ranks what was found and offers buttons and slides |
+| `Sources/RimCore/DrawnShape.swift` | The shapes, and how a drawing is recognized |
+| `Sources/RimCore/PadProposal.swift` | Finds pairs for slides, and refuses risky commands |
 | `Sources/RimCore/OlderPads.swift` | Updates pads nobody edited when the starting pads change |
 | `Sources/FeelTest` | A small app for trying vibrations. Run `scripts/feel-test.sh`. |
 | `scripts/icon.swift` | Draws the logo |
@@ -34,7 +55,8 @@ Quit any running copy of Rim before you open a new build.
 - **Don't copy the top row of the keyboard.** Volume, brightness and media already have keys.
 - **At most four buttons** on the top edge, so you can hit them without looking.
 - **One tick for each step,** fired from the trackpad's own thread so it stays in step with the finger.
-- **The middle of the trackpad and two-finger gestures stay normal.**
+- **Two-finger gestures stay normal,** and so does the middle when no shape is turned on.
+- **A drawing that isn't clear does nothing.** That is better than running the wrong thing.
 - **Plain Mac design:** system font and controls, one accent colour, light and dark.
 
 ## Adding a pad
@@ -52,8 +74,15 @@ build/Rim.app/Contents/MacOS/Rim --settings browser
 build/Rim.app/Contents/MacOS/Rim --demo buttons com.google.Chrome
 ```
 
-`--settings` takes a pad ID, `guide`, `settings` or `menu`; add `--light` for light mode. `--demo` takes `buttons`, `touched`,
+`--settings` takes a pad ID, `shapes`, `guide`, `settings` or `menu`; add `--light` for light mode. `--demo` takes `buttons`, `touched`,
 `steps` or `apps`.
+
+## Releasing a version
+
+1. Raise the version in `scripts/build.sh` and `website/latest.json`, and write it in `CHANGELOG.md`.
+2. Run `swift test`, then `scripts/build.sh --release`.
+3. Make a GitHub release with `build/Rim.zip`. Keep that file name: the website's download button uses it.
+4. Put `website/` online.
 
 ## Good to know
 

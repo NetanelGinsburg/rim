@@ -53,11 +53,12 @@ private func slide(_ engine: PadEngine, from: (Double, Double), to: (Double, Dou
     #expect(library.pad(for: "com.anthropic.claudefordesktop").name == "Claude")
     #expect(library.pad(for: "com.bambulab.bambu-studio").name == "Bambu Studio")
     #expect(library.pad(for: "net.whatsapp.WhatsApp").name == "WhatsApp")
+    #expect(library.pad(for: "com.spotify.client").name == "Spotify")
     #expect(library.pad(for: "com.apple.finder").name == "Everyday")
     #expect(library.pad(for: nil).name == "Everyday")
 }
 
-@Test(arguments: [Pad.everyday, .browser, .claude, .bambuStudio, .whatsApp])
+@Test(arguments: [Pad.everyday, .browser, .claude, .bambuStudio, .whatsApp, .spotify])
 func `every button can be reached and runs when lifted`(pad: Pad) {
     let (engine, log) = makeEngine(pad)
     for index in pad.buttons.indices {
@@ -100,12 +101,12 @@ func `every button can be reached and runs when lifted`(pad: Pad) {
 }
 
 @Test func `apps switch only on lift, and releasing the key cancels`() {
-    let (engine, log) = makeEngine()
+    let (engine, log) = makeEngine(.bambuStudio)
     slide(engine, from: (40, 4), to: (58.5, 4))
     #expect(log.played.filter { $0 == .appStep(1) }.count == 2)
     #expect(log.played.last == .chooseApp)
 
-    let (other, otherLog) = makeEngine()
+    let (other, otherLog) = makeEngine(.bambuStudio)
     slide(other, from: (40, 4), to: (58.5, 4), lift: false)
     _ = other.setHeld(false)
     _ = other.receive([])
@@ -135,4 +136,12 @@ func `every button can be reached and runs when lifted`(pad: Pad) {
     #expect(HapticStrength.light.adjust(.six) == .three)
     #expect(HapticStrength.medium.adjust(.six) == .four)
     #expect(HapticStrength.strong.adjust(.six) == .six)
+}
+
+@Test(arguments: zip(SlideSpeed.allCases, [2, 4, 6]))
+func `a faster slide needs less movement for each step`(speed: SlideSpeed, steps: Int) {
+    let (engine, log) = makeEngine()
+    engine.setSpeed(speed)
+    slide(engine, from: (3, 50), to: (3, 25.9))
+    #expect(log.actions.count == steps)
 }

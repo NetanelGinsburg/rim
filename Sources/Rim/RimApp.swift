@@ -3,6 +3,13 @@ import RimCore
 import SwiftUI
 
 @main
+enum Main {
+    static func main() {
+        // An AI agent starts Rim this way. It must not become a second app.
+        if CommandLine.arguments.contains("--mcp") { AgentRelay.run() } else { RimApp.main() }
+    }
+}
+
 struct RimApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 

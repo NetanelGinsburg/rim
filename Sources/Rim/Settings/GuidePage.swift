@@ -4,40 +4,23 @@ import SwiftUI
 /// Learn by doing: each step ticks itself off when the finger does it.
 struct GuidePage: View {
     let controller: Controller
-    @State private var hasHeld = false
-    @State private var hasSlid = false
-    @State private var hasTapped = false
+    let onWelcome: () -> Void
 
     private var key: String { controller.preferences.holdKey.name }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .top) {
                     Text("How to use Rim").font(.title2.weight(.semibold))
-                    Text("Try it here. While this window is in front, nothing is pressed for real.").foregroundStyle(.secondary)
+                    Spacer(minLength: 16)
+                    Button("Show introduction", action: onWelcome)
                 }
-                TrackpadDrawing(controller: controller, pad: controller.store.library.everyday)
-                    .frame(maxWidth: 560)
-                    .frame(maxWidth: .infinity)
-                VStack(alignment: .leading, spacing: 0) {
-                    GuideStep(
-                        number: 1, isDone: hasHeld, title: "Hold \(key)",
-                        text: "Keep it down. The edges of your trackpad are now controls.") {
-                        KeyRow(key: controller.preferences.holdKey, isHeld: controller.live.isHeld)
-                    }
-                    Divider()
-                    GuideStep(
-                        number: 2, isDone: hasSlid, title: "Slide along an edge",
-                        text: "Left, right or bottom. Every tick you feel is one step, and sliding back takes it back.") { EmptyView() }
-                    Divider()
-                    GuideStep(
-                        number: 3, isDone: hasTapped, title: "Tap a button on the top edge",
-                        text: "It runs when you lift your finger. Changed your mind? Slide down first, then lift.") { EmptyView() }
-                }
+                PracticeBanner(text: "Do the steps below on your trackpad. While this window is in front, Rim only shows what it felt.")
+                Practice(controller: controller)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Good to know").font(.headline)
-                    Text("Let go of \(key) and everything is a normal trackpad again. The middle and two-finger scrolling always are.")
+                    Text("Let go of \(key) and everything is a normal trackpad again. Two-finger scrolling always works. While you hold it, moving one finger in the middle draws instead of moving the pointer.")
                     Text("The controls change with the app you're in. Choose an app on the left to see its pad, or add one.")
                     Text("To change a button, click it and pick what it does. You can describe what you want in your own words.")
                 }
@@ -47,10 +30,52 @@ struct GuidePage: View {
             .padding(.top, 4)
             .padding(.bottom, 24)
         }
+    }
+}
+
+/// The trackpad with four things to do on it.
+struct Practice: View {
+    let controller: Controller
+    var width = 560.0
+    @State private var hasHeld = false
+    @State private var hasSlid = false
+    @State private var hasTapped = false
+    @State private var hasDrawn = false
+
+    private var key: String { controller.preferences.holdKey.name }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            TrackpadDrawing(controller: controller, pad: controller.store.library.everyday)
+                .frame(maxWidth: width)
+                .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 0) {
+                GuideStep(
+                    number: 1, isDone: hasHeld, title: "Hold \(key)",
+                    text: "Keep it down. The edges of your trackpad are now controls.") {
+                    KeyRow(key: controller.preferences.holdKey, isHeld: controller.live.isHeld)
+                }
+                Divider()
+                GuideStep(
+                    number: 2, isDone: hasSlid, title: "Slide along an edge",
+                    text: "Left, right or bottom. Every tick you feel is one step, and sliding back takes it back.") { EmptyView() }
+                Divider()
+                GuideStep(
+                    number: 3, isDone: hasTapped, title: "Tap a button on the top edge",
+                    text: "It runs when you lift your finger. Changed your mind? Slide down first, then lift.") { EmptyView() }
+                if controller.preferences.drawsShapes {
+                    Divider()
+                    GuideStep(
+                        number: 4, isDone: hasDrawn, title: "Draw a square in the middle",
+                        text: "In one line, without lifting. A square takes a screenshot. See the others under Shapes.") { EmptyView() }
+                }
+            }
+        }
         .onChange(of: controller.live) { _, live in
             if live.isHeld { hasHeld = true }
             if live.steps != 0 { hasSlid = true }
             if live.ranButton != nil { hasTapped = true }
+            if case .ran = live.drawing { hasDrawn = true }
         }
     }
 }
@@ -65,7 +90,7 @@ private struct GuideStep<Picture: View>: View {
     var body: some View {
         HStack(spacing: 14) {
             ZStack {
-                Circle().fill(isDone ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.08)))
+                Circle().fill(isDone ? AnyShapeStyle(Color.rim) : AnyShapeStyle(.primary.opacity(0.08)))
                 if isDone {
                     Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                 } else {
@@ -87,19 +112,23 @@ private struct GuideStep<Picture: View>: View {
 }
 
 /// The bottom right of a MacBook keyboard, or the left for fn.
-private struct KeyRow: View {
+struct KeyRow: View {
     let key: HoldKey
     let isHeld: Bool
 
     var body: some View {
         HStack(spacing: 4) {
             switch key {
-            case .fn:
-                cap("fn", 30, isKey: true)
-                cap("⌃", 30)
-                cap("⌥", 30)
-                cap("⌘", 38)
-            default:
+            case .fn, .leftControl, .leftOption, .leftCommand, .controlOption, .controlCommand, .optionCommand:
+                cap("fn", 30, isKey: key == .fn)
+                cap("⌃", 30, isKey: [.leftControl, .controlOption, .controlCommand].contains(key))
+                cap("⌥", 30, isKey: [.leftOption, .controlOption, .optionCommand].contains(key))
+                cap("⌘", 38, isKey: [.leftCommand, .controlCommand, .optionCommand].contains(key))
+            case .rightShift:
+                cap(".", 30)
+                cap("/", 30)
+                cap("⇧", 64, isKey: true)
+            case .rightCommand, .rightOption:
                 cap("", 64)
                 cap("⌘", 38, isKey: key == .rightCommand)
                 cap("⌥", 30, isKey: key == .rightOption)
@@ -113,7 +142,7 @@ private struct KeyRow: View {
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(isKey ? .white : .secondary)
             .frame(width: width, height: 30)
-            .background(isKey ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.08)), in: .rect(cornerRadius: 5))
+            .background(isKey ? AnyShapeStyle(Color.rim) : AnyShapeStyle(.primary.opacity(0.08)), in: .rect(cornerRadius: 5))
             .scaleEffect(isKey && isHeld ? 0.93 : 1)
             .animation(.easeOut(duration: 0.1), value: isHeld)
     }

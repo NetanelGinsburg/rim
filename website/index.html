@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rim for Mac</title>
+<meta name="claude:search" content="One-page website for Rim, a free open source Mac app that turns the edges of the trackpad into controls while the fn key is held. The camera moves over its trackpad as you scroll, and visitors can use that trackpad, draw shapes that work a small desktop, watch plain words turn into keys and compare Rim with four other trackpad apps. Black rim around a light page, with a blue line that follows the scroll.">
+<meta name="description" content="A free, open source Mac app. Hold fn and the edges of your trackpad move through videos, zoom, go back and more.">
+<link rel="icon" href="logo.png">
+<link rel="preload" as="image" href="mac/f15.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SN+Pro:wght@400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gh" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol></svg>
+<svg id="frame" aria-hidden="true"><path id="f0" fill-rule="evenodd"/><path id="f1"/><circle id="f2"/></svg>
+
+<header class="bar" id="bar"><i class="swell"></i>
+  <a class="brand" href="#top"><img src="logo.png" width="34" height="34" alt="">Rim</a>
+  <a class="gh" href="https://github.com/NetanelGinsburg/rim"><svg width="22" height="22" aria-hidden="true"><use href="#gh"/></svg>GitHub</a>
+  <a class="get" id="get" href="https://github.com/NetanelGinsburg/rim/releases/latest/download/Rim.zip" data-get><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="arrow" d="M12 3v11M7.500 10l4.500 4.500L16.500 10"/><path d="M4 16v4h16v-4"/></svg>Download</a>
+</header>
+
+<main id="top">
+<div class="story" id="story">
+  <section class="hero" id="hero"><div id="words">
+    <h1>Shortcuts you can feel</h1>
+    <p class="big">Hold fn and the edges of your trackpad become controls, with a tick under your finger for every step. Let go and it’s a normal trackpad.</p>
+    <p class="cta"><a class="btn dl" href="https://github.com/NetanelGinsburg/rim/releases/latest/download/Rim.zip" data-get><svg class="lap" aria-hidden="true"><rect class="l" pathLength="100"/><rect class="d" pathLength="100"/><rect class="d in" pathLength="100"/></svg><svg class="tray" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="arrow" d="M12 3v11M7.500 10l4.500 4.500L16.500 10"/><path d="M4 16v4h16v-4"/></svg>Download for Mac</a><a class="btn line" href="https://github.com/NetanelGinsburg/rim"><svg width="22" height="22" aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a></p>
+    <p class="small">Free and open source. For MacBooks with macOS 14 or later.</p>
+  </div></section>
+
+  <div class="pin" id="pin"><div class="cover" id="cover"></div>
+    <div class="mac" id="mac">
+      <img src="mac/f15.webp" alt="A MacBook showing Rim at work" id="still"><canvas id="shell" width="1600" height="1600"></canvas>
+      <div class="scr" id="scr">
+        <div class="menubar"><b id="appname">Browser</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span><i></i><span>Wed 9:41</span></div>
+        <div class="win" id="browser">
+          <div class="tabs"><u></u><u></u><u></u><div id="tabs"></div></div>
+          <div class="url"><span id="url">space.example/launch</span><b id="copied">Link copied</b></div>
+          <div class="view" id="view">
+            <div class="page"><strong>Launches</strong><ul class="rows"><li><i data-v="8"></i>Rocket launch</li><li><i data-v="24"></i>Above the clouds</li><li><i data-v="37"></i>Second stage</li></ul></div>
+            <div class="page vid"><div class="zoom" id="zoom">
+              <div class="player"><canvas id="film" width="640" height="360"></canvas></div>
+              <div class="track"><i id="played"></i></div><div class="meta"><strong>Rocket launch</strong><span id="time"></span></div><p class="comment" id="comment"></p>
+            </div></div>
+            <div class="page"><strong>Next launch</strong><p>Thursday at 9:41</p></div>
+            <div class="page read" id="read"><div id="text"><h4>Why rockets drop their engines</h4><p>A rocket is mostly fuel. Once a tank is empty, it’s only weight, so the rocket lets it go and carries on with a smaller engine.</p><p>The first stage does the heavy lifting through the thick air near the ground. The second stage is lighter and takes over near space.</p><p>Some first stages now fly back and land, ready to be used again.</p></div></div>
+            <div class="page blank" id="blank">New tab</div>
+          </div>
+        </div>
+        <div class="win chat" id="chat" hidden><div class="side"><u></u><u></u><u></u><ul id="chats"></ul></div><div class="talk"><strong id="who"></strong><p id="msg"></p><p class="mine" id="mine"></p><div class="draft" id="draft"></div></div></div>
+        <div class="win slicer" id="slicer" hidden><div class="shead"><u></u><u></u><u></u><span>Vase</span><span id="layer"></span></div><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M50 164 100 140H270L300 164Z" fill="#3a3d42"/><path d="M75 164 118 140M130 164 155 140M185 164 192 140M240 164 232 140" stroke="#55595f"/><g id="vase"></g></svg></div>
+        <div class="dock" id="dock"></div>
+        <div class="isle" id="isle">
+          <div class="v steps-v" id="v-steps"><div class="lead"><span id="si"></span><b id="st"></b><em id="sc"></em></div><div class="dial"><div id="strip"><i></i></div><u></u></div></div>
+          <div class="v btns" id="v-btns"></div>
+          <div class="v appsrow" id="v-apps"><div id="ai"></div><b id="an"></b></div>
+          <div class="v" id="v-drawing"><svg viewBox="0 0 160 100" aria-hidden="true"><path id="live"/></svg></div>
+          <div class="v drawn" id="v-drawn"></div>
+        </div>
+        <div class="notch"></div><div class="thumb" id="thumb"><canvas id="snap" width="320" height="180"></canvas></div><div class="flash" id="flash"></div><div class="rec" id="rec">Screen recording</div><div class="dark" id="dark"></div>
+      </div>
+      <div class="cmd" id="cmd" aria-hidden="true"><b>fn</b><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c-6 5-6 13 0 18M12 3c6 5 6 13 0 18"/></svg></div>
+      <div class="tp" id="tp" tabindex="0" role="application" aria-label="Demo trackpad. Arrow left and right slide the bottom edge, keys 1 to 4 press the top buttons.">
+        <div class="zt" id="zt"></div><div class="zl" id="zl"></div><div class="zr" id="zr"></div><div class="zb" id="zb"></div><b class="go" id="go"></b>
+        <svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true"><path id="trail"/><g id="finger"><circle r="6"/></g></svg>
+      </div>
+    </div>
+    <p class="hint" id="hint" aria-live="polite"><span class="call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 014 0v6l5 1a2 2 0 012 2l-1 5a3 3 0 01-3 2h-4l-6-6a1.600 1.600 0 012-2l1 1z"/></svg><span id="coach"></span></span></p>
+  </div>
+
+  <div class="steps" id="steps"><div class="panel" id="panel"><div class="col">
+    <div class="says">
+      <section class="step on"><h2>Slide an edge</h2><p>Hold fn and slide along the bottom to move through a video. The notch counts every step.</p></section>
+      <section class="step"><h2>Tap the top</h2><p>Four buttons sit along the top edge. This one closes the tab.</p><p class="small">Prefer another key? You can choose right ⌘ and others.</p></section>
+    </div>
+    <div class="tryit" id="tryit"><strong>Try the trackpad yourself</strong><svg id="point" aria-hidden="true"><path class="ln edge" pathLength="1"/><path class="hd edge"/><path class="ln" pathLength="1"/><path class="hd"/></svg></div>
+  </div></div></div>
+</div>
+
+<div class="night">
+<section class="w fits" id="fits">
+  <h2>It changes with the app</h2>
+  <div class="apps4" id="apps4" role="group" aria-label="Choose an app"></div>
+  <div class="bigpad" id="bigpad" aria-live="off"></div>
+  <p class="big">These come ready-made. For any other app, Rim’s AI finds the controls and you choose.</p>
+</section>
+
+</div>
+
+<div class="band sea">
+<section class="w draw" id="draw">
+  <div class="drawhead"><h2>Draw it and it happens</h2><p class="big">Try all four on this Mac. Draw something new three times and it learns that too.</p></div>
+  <div class="ring"><div class="tryd out"><strong>Draw one yourself</strong><svg aria-hidden="true"><path class="ln edge" pathLength="1" d="M58 6C62 74 -8 96 -90 84"/><path class="hd edge" d="M-69 68L-93 84L-73 105"/><path class="ln" pathLength="1" d="M58 6C62 74 -8 96 -90 84"/><path class="hd" d="M-69 68L-93 84L-73 105"/></svg></div>
+  <div class="easel" id="easel">
+    <div class="desk" id="desk">
+      <div class="note"><div class="nhead"><u></u><u></u><u></u><b>Dana</b></div><div class="talk2" id="talk2"><p>Did you see the launch?</p><p class="me">Yes!</p></div><div class="box"><span id="box">Message</span><i></i></div></div>
+      <div class="padwrap"><div class="tryd in" aria-hidden="true"><strong>Draw one yourself</strong><svg viewBox="0 0 44 40"><path class="ln" pathLength="1" d="M4 8C22 4 32 14 30 34"/><path class="hd" d="M19 25L30 36L40 24"/></svg></div><svg id="slate" viewBox="0 0 160 100" role="img" aria-label="Drawing area"><path id="ink"/><circle id="nib" r="2.600"/></svg></div>
+    </div>
+    <div class="recui" id="recui" aria-hidden="true"><div class="area"></div><div class="tool"><span></span><span></span><b>Record</b></div></div>
+    <div class="shotbox" id="shotbox" aria-hidden="true"></div><div class="flash" id="flash2"></div><div class="off" id="off"></div>
+    <p id="said" aria-live="polite">Draw on the pad with one line</p>
+  </div></div>
+  <div class="shapes" id="shapes"></div>
+</section>
+
+</div>
+
+<div class="night">
+<section class="ai w">
+  <h2>Don’t know the shortcut? Just say it.</h2>
+  <div class="field" id="field"><span><em id="typed">lock my screen</em><i class="caret"></i></span></div>
+  <div class="kbwrap"><div class="kb" id="kb" aria-hidden="true"></div></div>
+  <p class="got" id="got" aria-live="polite"></p>
+  <div class="slots" id="slots" aria-hidden="true"></div>
+  <div class="picks" id="picks"></div>
+  <p class="small">Runs on your Mac with Apple Intelligence, on macOS 26. The keys always come from a real menu or list, never from a guess.</p>
+</section>
+</div>
+
+<div class="band">
+<section class="cmp w" id="compare">
+  <h2>How Rim compares</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Feature comparison"><table><thead><tr><td class="name"></td><th class="us"><img src="logo.png" width="56" height="56" alt="">Rim</th><th>Padrail</th><th>TrackStudio</th><th>ZincWolf</th><th>BetterTouchTool</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="small">From each app’s own website, 30 December 2026. A dash means the site doesn’t mention it.</p>
+  
+</section>
+</div>
+</main>
+
+<footer id="foot"><div class="w">
+  <img src="logo.png" width="92" height="92" alt="">
+  <h2>Give your trackpad a rim</h2>
+  <p class="cta"><a class="btn dl" href="https://github.com/NetanelGinsburg/rim/releases/latest/download/Rim.zip" data-get><svg class="lap" aria-hidden="true"><rect class="l" pathLength="100"/><rect class="d" pathLength="100"/><rect class="d in" pathLength="100"/></svg><svg class="tray" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="arrow" d="M12 3v11M7.500 10l4.500 4.500L16.500 10"/><path d="M4 16v4h16v-4"/></svg><span>Download<span class="fm-"> for Mac</span></span></a><a class="btn line" href="https://github.com/NetanelGinsburg/rim"><svg width="22" height="22" aria-hidden="true"><use href="#gh"/></svg>View on GitHub</a><a class="btn line" href="support/index.html"><svg class="tray" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h12v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM16 11h2a2.500 2.500 0 010 5h-2M8 3v2M12 3v2"/></svg>Support me</a><a class="btn line" href="mailto:netanelginsburg102@gmail.com?subject=Rim"><svg class="tray" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.500 6h17v12.500h-17zM4 7l8 6.500L20 7"/></svg>Contact me</a></p>
+  <ul class="facts"><li><b>Works on</b>MacBooks with a Force Touch trackpad, macOS 14 or later</li><li><b>Private</b>No account, and nothing is collected</li><li><b>New</b>Tested on one MacBook so far. <a href="https://github.com/NetanelGinsburg/rim/issues">Tell me how yours goes</a></li></ul>
+  <p class="small">© 2026 Netanel Ginsburg. Not connected to Apple, Anthropic or GitHub.</p>
+  <p class="legal"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="license.txt">License</a></p>
+</div></footer>
+<dialog id="first" aria-labelledby="firstT">
+  <h2 id="firstT">Rim is downloading</h2>
+  <p>macOS stops it the first time, because I don’t pay for Apple’s developer program yet. You only do this once:</p>
+  <ol>
+    <li>Open <b>Rim.zip</b> and drag Rim to your <b>Applications</b> folder.</li>
+    <li>Open Rim. When macOS says it can’t check it, press <b>Done</b>.</li>
+    <li>Go to <b>System Settings → Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>.</li>
+    <li>Allow Rim under <b>Accessibility</b> when it asks, so it can press shortcuts for you.</li>
+  </ol>
+  <p class="small">The code is <a href="https://github.com/NetanelGinsburg/rim">on GitHub</a>, so you can check it or build it yourself.</p>
+  <form method="dialog"><button class="btn" autofocus>Got it</button></form>
+</dialog>
+<script src="main.js"></script>
+</body>
+</html>

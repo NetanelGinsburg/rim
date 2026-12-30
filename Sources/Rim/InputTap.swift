@@ -11,14 +11,16 @@ final class InputTap {
     var holdKey: HoldKey
     private let onHold: (Bool) -> Void
     private let ownsFinger: () -> Bool
+    private let onClick: () -> Void
     private var tap: CFMachPort?
     private var heldPointer: CGPoint?
     private var lastOwned = -Double.infinity
     private var swallowedButtonDown = false
 
-    init(holdKey: HoldKey, ownsFinger: @escaping () -> Bool, onHold: @escaping (Bool) -> Void) {
+    init(holdKey: HoldKey, ownsFinger: @escaping () -> Bool, onClick: @escaping () -> Void, onHold: @escaping (Bool) -> Void) {
         self.holdKey = holdKey
         self.ownsFinger = ownsFinger
+        self.onClick = onClick
         self.onHold = onHold
     }
 
@@ -69,7 +71,7 @@ final class InputTap {
             onHold(false)
             return true
         case .flagsChanged:
-            onHold(event.flags.rawValue & holdKey.flag != 0)
+            onHold(holdKey.isHeld(in: event.flags.rawValue))
             return true
         case .mouseMoved, .leftMouseDragged:
             guard let heldPointer else { return true }
@@ -80,6 +82,7 @@ final class InputTap {
         case .leftMouseDown, .rightMouseDown:
             let recent = ProcessInfo.processInfo.systemUptime - lastOwned < Self.clickGrace
             swallowedButtonDown = heldPointer != nil || ownsFinger() || recent
+            if !swallowedButtonDown { onClick() }
             return !swallowedButtonDown
         case .leftMouseUp, .rightMouseUp:
             defer { swallowedButtonDown = false }

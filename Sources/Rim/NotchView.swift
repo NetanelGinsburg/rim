@@ -12,6 +12,8 @@ struct NotchView: View {
         case .buttons: CGSize(width: max(notch.width + 40, Double(model.buttons.count) * 112 + 24), height: 64)
         case .steps: CGSize(width: max(notch.width + 40, 280), height: 58)
         case .apps: CGSize(width: max(notch.width + 40, Double(model.appIcons.count) * 48 + 24), height: 78)
+        case .drawing: CGSize(width: max(notch.width + 40, 200), height: 92)
+        case .drawn: CGSize(width: max(notch.width + 40, 280), height: 58)
         case nil: CGSize(width: notch.width, height: 0)
         }
     }
@@ -46,9 +48,36 @@ struct NotchView: View {
             StepView(control: control, count: count, isForward: isForward).transition(.opacity)
         case .apps(let selection):
             AppRow(icons: model.appIcons, names: model.appNames, selection: selection).transition(.opacity)
+        case .drawing(let stroke):
+            ShapePath(points: stroke, area: Trackpad.shared.surface)
+                .stroke(.white, style: .init(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                .aspectRatio(Trackpad.shared.surface.width / Trackpad.shared.surface.height, contentMode: .fit)
+                .padding(.bottom, 14)
+        case .drawn(let drawing):
+            DrawnView(drawing: drawing).transition(.opacity)
         case nil:
             EmptyView()
         }
+    }
+}
+
+/// What a drawing was taken for.
+private struct DrawnView: View {
+    let drawing: PadEngine.Drawing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            switch drawing {
+            case .ran(let shape):
+                ShapeGlyph(shape: shape, lineWidth: 2.5).frame(width: 26, height: 26)
+                Text(shape.command.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+            case .unknown:
+                Image(systemName: "questionmark").font(.system(size: 14, weight: .medium))
+                Text("No shape like that").font(.system(size: 13, weight: .medium))
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
     }
 }
 
@@ -71,7 +100,7 @@ private struct ButtonRow: View {
                 }
                 .foregroundStyle(.white.opacity(isActive ? 1 : 0.72))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(isActive ? Color.accentColor : .clear, in: .rect(cornerRadius: 10))
+                .background(isActive ? Color.rim : .clear, in: .rect(cornerRadius: 10))
             }
         }
         .padding(.horizontal, 12)
@@ -134,7 +163,7 @@ private struct Scale: View, Animatable {
             }
             context.fill(
                 Path(roundedRect: CGRect(x: middle - 1.5, y: 0, width: 3, height: size.height), cornerRadius: 1.5),
-                with: .color(.accentColor))
+                with: .color(.rim))
         }
     }
 }

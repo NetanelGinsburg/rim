@@ -42,7 +42,9 @@ final class PadStore {
 final class PadResearcher {
     enum Job {
         case working(PadResearch.Source)
-        case done(result: Pad, before: Pad, notes: [PadProposal.Note], source: PadResearch.Source)
+        /// Waiting for the user to choose.
+        case found(ControlOptions)
+        case applied(Pad, before: Pad)
         case failed(String, source: PadResearch.Source)
     }
 
@@ -52,9 +54,10 @@ final class PadResearcher {
 
     init(store: PadStore) { self.store = store }
 
-    func start(_ pad: Pad, from source: PadResearch.Source) {
+    /// - Parameter app: which of the pad's apps to look at. Without one it's an app that is open.
+    func start(_ pad: Pad, app: String? = nil, from source: PadResearch.Source) {
         dismiss(pad.id)
-        let running = pad.apps.first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+        let running = app ?? pad.apps.first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
         guard let bundleID = running ?? pad.apps.first else { return }
         let name = InstalledApp.name(bundleID)
         jobs[pad.id] = .working(source)
@@ -71,8 +74,24 @@ final class PadResearcher {
         jobs[id] = nil
     }
 
+    func apply(_ id: Pad.ID, _ change: (inout Pad) -> Void) {
+        guard let before = store.library[id] else { return }
+        store.update(id, change)
+        guard let after = store.library[id], after != before else { return dismiss(id) }
+        jobs[id] = .applied(after, before: before)
+    }
+
+    /// An AI agent has changed this pad. The user can undo it like any other change.
+    func noteChange(_ id: Pad.ID, before: Pad) {
+        dismiss(id)
+        if let after = store.library[id], after != before { jobs[id] = .applied(after, before: before) }
+    }
+
     func undo(_ id: Pad.ID) {
-        if case .done(_, let before, _, _) = jobs[id] { store.update(id) { $0 = before } }
+        if case .applied(_, let before) = jobs[id] {
+            // The pad keeps its own name and apps, also when it was new.
+            store.update(id) { ($0.left, $0.right, $0.bottom, $0.buttons) = (before.left, before.right, before.bottom, before.buttons) }
+        }
         dismiss(id)
     }
 
@@ -82,29 +101,18 @@ final class PadResearcher {
             var menu: [Command] = []
             if let app { menu = await MenuReader.commands(of: app.processIdentifier) }
             if app == nil, source == .menus { throw PadResearch.Failure.appClosed }
-            let proposal = try await PadResearch.propose(for: name, bundleID: bundleID, menu: menu, from: source)
-            try Task.checkCancellation()
-            guard let before = store.library[id] else { throw PadResearch.Failure.nothingFound }
-            let (result, notes) = proposal.apply(to: before, menu: menu, symbol: SymbolGuess.symbol)
-            guard !notes.isEmpty else { throw PadResearch.Failure.nothingFound }
-            store.update(id) { $0 = result }
-            return .done(result: result, before: before, notes: notes, source: source)
+            guard let pad = store.library[id] else { throw PadResearch.Failure.nothingFound }
+            return .found(try await PadResearch.options(for: name, bundleID: bundleID, pad: pad, menu: menu, from: source))
         } catch PadResearch.Failure.appClosed {
             return .failed("Open \(name) first, so Rim can read its menus.", source: source)
-        } catch PadResearch.Failure.noMenus {
-            return .failed("\(name) shows no shortcuts in its menus, so there is nothing to choose from.", source: source)
         } catch PadResearch.Failure.signedOut {
-            return .failed("Claude Code isn't signed in. Run “claude auth login” in Terminal, then try again.", source: source)
-        } catch PadResearch.Failure.noModel {
-            return .failed("This needs Apple Intelligence, or the free app Ollama with the model \(Qwen.model).", source: source)
-        } catch PadResearch.Failure.modelClosed {
-            return .failed("Open Ollama first, then try again.", source: source)
+            return .failed("Claude Code isn't signed in. Use Search with AI instead, or sign in to Claude Code first.", source: source)
         } catch PadResearch.Failure.searchLimit {
             return .failed("You've used today's free searches. Try again tomorrow.", source: source)
         } catch let error as URLError where error.code == .notConnectedToInternet {
             return .failed("You're offline. Connect to the internet, then try again.", source: source)
         } catch PadResearch.Failure.nothingFound {
-            return .failed("No usable shortcuts turned up. Your pad hasn't changed.", source: source)
+            return .failed("No new shortcuts turned up for \(name). Your pad hasn't changed.", source: source)
         } catch {
             return .failed("That didn't work. Your pad hasn't changed.", source: source)
         }
@@ -122,11 +130,29 @@ enum InstalledApp {
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     }
 
+    /// What the app's maker calls it. Only there are consoles and inspectors everyday tools.
+    static func isForDevelopers(_ bundleID: String) -> Bool {
+        url(bundleID).flatMap(Bundle.init(url:))?.infoDictionary?["LSApplicationCategoryType"] as? String == "public.app-category.developer-tools"
+    }
+
+    /// Where links open.
+    static var defaultBrowser: String? {
+        NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!).flatMap { Bundle(url: $0)?.bundleIdentifier }
+    }
+
+    /// AI apps on this Mac, the best known first. Found by name, because some of them have changed their identifier.
+    static func ai() -> [String] {
+        let names = ["Claude", "ChatGPT", "Grok", "Codex", "Gemini", "Grok Build", "Perplexity", "Copilot", "Cursor", "Windsurf", "LM Studio", "Goose"]
+        return names.compactMap { name in
+            ["/Applications", NSHomeDirectory() + "/Applications"].lazy.compactMap { Bundle(path: "\($0)/\(name).app")?.bundleIdentifier }.first
+        }
+    }
+
     static func icon(_ bundleID: String) -> NSImage? {
         url(bundleID).map { NSWorkspace.shared.icon(forFile: $0.path) }
     }
 
-    /// Everything in the Applications folders, by name.
+    /// Everything in the Applications folders, and the Finder, by name.
     static func all() -> [String] {
         let folders = ["/Applications", "/System/Applications", "/Applications/Utilities", NSHomeDirectory() + "/Applications"]
         let found = folders.flatMap { folder in
@@ -134,7 +160,7 @@ enum InstalledApp {
                 .filter { $0.hasSuffix(".app") }
                 .compactMap { Bundle(path: folder + "/" + $0)?.bundleIdentifier }
         }
-        return Set(found).subtracting([Bundle.main.bundleIdentifier ?? ""])
+        return Set(found + ["com.apple.finder"]).subtracting([Bundle.main.bundleIdentifier ?? ""])
             .map { ($0, name($0)) }
             .sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
             .map(\.0)

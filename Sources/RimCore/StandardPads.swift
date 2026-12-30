@@ -4,7 +4,7 @@ import Foundation
 // docs/presets.md says why each control was chosen.
 
 extension PadLibrary {
-    public static let standard = PadLibrary(everyday: .everyday, pads: [.browser, .claude, .bambuStudio, .whatsApp])
+    public static let standard = PadLibrary(everyday: .everyday, pads: [.browser, .claude, .bambuStudio, .whatsApp, .spotify])
 }
 
 extension EdgeControl {
@@ -39,8 +39,31 @@ extension EdgeControl {
         forward: Command("Layer up", "square.3.layers.3d", .key(.up)),
         spacing: 2.5))
 
+    /// The arrow keys move through a video in browsers and most players. YouTube goes 5 seconds at a time.
+    static let video = EdgeControl.steps(StepControl(
+        "Move through video",
+        back: Command("Rewind", "backward", .key(.left)),
+        forward: Command("Skip ahead", "forward", .key(.right)),
+        spacing: 5))
+
+    static let song = EdgeControl.steps(StepControl(
+        "Move through the song",
+        back: Command("Rewind", "backward", .key(.left, [.command, .shift])),
+        forward: Command("Skip ahead", "forward", .key(.right, [.command, .shift])),
+        spacing: 6))
+    static let spotifyVolume = EdgeControl.steps(StepControl(
+        "Spotify’s volume",
+        back: Command("Quieter", "speaker.wave.1", .key(.down, .command)),
+        forward: Command("Louder", "speaker.wave.3", .key(.up, .command)),
+        spacing: 6))
+    static let spotifyPages = EdgeControl.steps(StepControl(
+        "Back and forward",
+        back: Command("Back", "arrow.left", .key(.left, [.command, .option])),
+        forward: Command("Forward", "arrow.right", .key(.right, [.command, .option])),
+        spacing: 9))
+
     /// Ready-made choices, in the order they are offered.
-    public static let choices: [EdgeControl] = [.undo, .zoom, .apps, .tabs, .pages, .chats, .layers]
+    public static let choices: [EdgeControl] = [.undo, .zoom, .video, .apps, .tabs, .pages, .chats, .layers]
 
     public var title: String {
         switch self {
@@ -57,6 +80,8 @@ extension Command {
     static let record = Command("Record", "record.circle", .key(.five, [.command, .shift]))
     static let leftHalf = Command("Left half", "rectangle.lefthalf.filled", .windowLeft)
     static let rightHalf = Command("Right half", "rectangle.righthalf.filled", .windowRight)
+    static let sleepDisplay = Command("Turn off display", "moon", .sleepDisplay)
+    public static func typing(_ text: String) -> Command { Command("Type “\(text)”", "character.cursor.ibeam", .type(text)) }
     static let copyLink = Command("Copy link", "link", .keys([
         KeyStroke(.l, .command), KeyStroke(.c, .command), KeyStroke(.escape),
     ]))
@@ -67,18 +92,19 @@ extension Command {
         Command("Copy", "doc.on.doc", .key(.c, .command)),
         Command("Paste", "clipboard", .key(.v, .command)),
         Command("Stop", "stop.circle", .key(.escape)),
+        .sleepDisplay,
     ]
 }
 
 extension Pad {
     public static let everyday = Pad(
         id: "everyday", name: "Everyday", apps: [],
-        left: .undo, right: .zoom, bottom: .apps,
+        left: .undo, right: .zoom, bottom: .video,
         buttons: [.screenshot, .record, .leftHalf, .rightHalf])
 
     public static let browser = Pad(
         id: "browser", name: "Browser", apps: ["com.google.Chrome", "com.brave.Browser", "com.apple.Safari"],
-        left: .pages, right: .zoom, bottom: .tabs,
+        left: .pages, right: .zoom, bottom: .video,
         buttons: [
             Command("New tab", "plus", .key(.t, .command)),
             Command("Close tab", "xmark", .key(.w, .command)),
@@ -115,5 +141,15 @@ extension Pad {
             Command("Mark unread", "envelope.badge", .key(.u, [.command, .shift])),
             Command("Send photo", "photo", .key(.p, [.control, .shift])),
             .snapAndPaste,
+        ])
+
+    public static let spotify = Pad(
+        id: "spotify", name: "Spotify", apps: ["com.spotify.client"],
+        left: .spotifyPages, right: .spotifyVolume, bottom: .song,
+        buttons: [
+            Command("Search", "magnifyingglass", .key(.l, .command)),
+            Command("Like", "heart", .key(.b, [.option, .shift])),
+            Command("Shuffle", "shuffle", .key(.s, .command)),
+            Command("Repeat", "repeat", .key(.r, .command)),
         ])
 }

@@ -46,7 +46,7 @@ struct PartInspector: View {
                     .help(pad.buttons.count == Pad.maxButtons ? "The top edge has room for four buttons" : "Add button")
             }
             .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
+            .buttonStyle(.borderless).tint(.secondary)
         }
     }
 

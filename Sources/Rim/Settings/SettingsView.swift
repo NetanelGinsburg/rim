@@ -10,7 +10,9 @@ enum PadPart: Hashable {
 struct SettingsView: View {
     enum Page: Hashable {
         case pad(Pad.ID)
-        case settings, guide
+        case shapes, settings, guide
+        /// The introduction. It takes the whole window.
+        case welcome
     }
 
     struct Start {
@@ -21,6 +23,7 @@ struct SettingsView: View {
     let controller: Controller
     @State private var page: Page
     @State private var part: PadPart
+    @State private var asksForSupport = false
 
     init(controller: Controller, start: Start) {
         self.controller = controller
@@ -31,6 +34,24 @@ struct SettingsView: View {
     private var store: PadStore { controller.store }
 
     var body: some View {
+        Group {
+            if page == .welcome {
+                WelcomeView(controller: controller) { page = .pad($0) }
+            } else {
+                window
+            }
+        }
+        .tint(.rim)
+        .onChange(of: page, initial: true) { old, new in
+            if case .pad(let id) = new { controller.editedPad = id } else { controller.editedPad = "everyday" }
+            if old != new { part = .button(0) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showPage)) { note in
+            if let page = note.object as? Page { self.page = page }
+        }
+    }
+
+    private var window: some View {
         NavigationSplitView {
             Sidebar(store: store, page: $page)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
@@ -41,18 +62,26 @@ struct SettingsView: View {
                 case .pad(let id):
                     PadEditor(
                         controller: controller, pad: store.library[id] ?? store.library.everyday, part: $part, page: $page)
+                case .shapes: ShapesPage(controller: controller)
                 case .settings: PreferencesPage(controller: controller)
-                case .guide: GuidePage(controller: controller)
+                case .guide, .welcome: GuidePage(controller: controller) { page = .welcome }
                 }
             }
+            // Without a minimum of 0, a page's wrapping text can make the split view taller than the window, cutting off its top.
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
         .frame(minWidth: 800, minHeight: 660)
-        .onChange(of: page, initial: true) { old, new in
-            if case .pad(let id) = new { controller.editedPad = id } else { controller.editedPad = "everyday" }
-            if old != new { part = .button(0) }
+        .onAppear {
+            // Someone who has to fix a problem first isn't asked now.
+            if controller.status == .ready, controller.preferences.takeSupportInvite() { asksForSupport = true }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .showPage)) { note in
-            if let page = note.object as? Page { self.page = page }
+        .sheet(isPresented: $asksForSupport) {
+            SupportSheet {
+                controller.preferences.neverAsksForSupport = true
+                asksForSupport = false
+            } onClose: {
+                asksForSupport = false
+            }
         }
     }
 
@@ -119,6 +148,9 @@ private struct Sidebar: View {
                         }
                     }
             }
+            Section("Shapes") {
+                row("Your shapes", "scribble").tag(SettingsView.Page.shapes)
+            }
             Section("Rim") {
                 row("Settings", "gearshape").tag(SettingsView.Page.settings)
                 row("How to use", "questionmark.circle").tag(SettingsView.Page.guide)
@@ -127,7 +159,7 @@ private struct Sidebar: View {
     }
 
     private func row(_ title: String, _ symbol: String) -> some View {
-        Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(.secondary) }
+        Label { Text(title) } icon: { Image(systemName: symbol) }.listItemTint(.rim)
     }
 }
 

@@ -7,6 +7,8 @@ public enum Action: Hashable, Codable, Sendable {
     case screenshotAndPaste
     case windowLeft, windowRight
     case openApp(bundleID: String)
+    case type(String)
+    case sleepDisplay
 
     static func key(_ key: KeyStroke.Key, _ modifiers: KeyStroke.Modifiers = []) -> Action {
         .keys([KeyStroke(key, modifiers)])
@@ -75,6 +77,10 @@ public struct Pad: Hashable, Codable, Sendable, Identifiable {
 public struct PadLibrary: Hashable, Codable, Sendable {
     public var everyday: Pad
     public var pads: [Pad]
+    /// Work in every app.
+    public var shapes = DrawnShape.standard
+    /// Which starting pads this library has been offered, so a choice that looks like an old default isn't changed again.
+    var defaults = 1
 
     public func pad(for bundleID: String?) -> Pad {
         guard let bundleID else { return everyday }
@@ -111,5 +117,16 @@ public struct PadLibrary: Hashable, Codable, Sendable {
         for index in pads.indices { pads[index].apps.removeAll { $0 == bundleID } }
         if let index = pads.firstIndex(where: { $0.id == id }) { pads[index].apps.append(bundleID) }
         pads.removeAll { $0.apps.isEmpty }
+    }
+}
+
+extension PadLibrary {
+    /// Files from before Rim 0.5 have no shapes.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        everyday = try values.decode(Pad.self, forKey: .everyday)
+        pads = try values.decode([Pad].self, forKey: .pads)
+        shapes = try values.decodeIfPresent([DrawnShape].self, forKey: .shapes) ?? DrawnShape.standard
+        defaults = try values.decodeIfPresent(Int.self, forKey: .defaults) ?? 0
     }
 }

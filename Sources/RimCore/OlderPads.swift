@@ -3,6 +3,19 @@ import Foundation
 extension PadLibrary {
     /// Gives the new starting pads to people who never changed the old ones. A pad someone edited stays as it is.
     public mutating func updateUntouchedPads() {
+        if defaults < 1 {
+            // Until 0.5 the bottom edge switched apps, and tabs in a browser.
+            var old = Pad.everyday
+            old.bottom = .apps
+            if everyday == old { everyday = .everyday }
+            if let index = pads.firstIndex(where: { $0.id == Pad.browser.id }) {
+                old = .browser
+                old.bottom = .tabs
+                old.apps = pads[index].apps
+                if pads[index] == old { pads[index].bottom = .video }
+            }
+            defaults = 1
+        }
         for old in Self.version3 {
             guard let index = pads.firstIndex(where: { $0.id == old.id }), let new = Self.standard[old.id] else { continue }
             var current = pads[index]

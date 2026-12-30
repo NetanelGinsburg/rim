@@ -28,8 +28,13 @@ enum Suggester {
 
     /// Best match first, at most three. Empty when nothing fits.
     static func commands(for wish: String, app: String?, from commands: [Command]) async throws -> [Command] {
+        try await matches(for: wish, app: app, from: commands).sure
+    }
+
+    /// `unsure` are the ones that came to mind first but didn't pass the second look.
+    static func matches(for wish: String, app: String?, from commands: [Command]) async throws -> (sure: [Command], unsure: [Command]) {
         #if canImport(FoundationModels)
-        guard #available(macOS 26, *) else { return [] }
+        guard #available(macOS 26, *) else { return ([], []) }
         // The answer can only be one of these names, so the model can't make one up.
         var offered: [String: Command] = [:]
         var names: [String] = []
@@ -37,7 +42,7 @@ enum Suggester {
             offered[describe(command)] = command
             names.append(describe(command))
         }
-        guard !names.isEmpty else { return [] }
+        guard !names.isEmpty else { return ([], []) }
         let name = DynamicGenerationSchema(name: "Command", anyOf: names + [nothing])
         let schema = try GenerationSchema(root: DynamicGenerationSchema(name: "Picks", properties: [
             .init(name: "goal", description: "In English, what the person wants to happen",
@@ -63,9 +68,9 @@ enum Suggester {
             for candidate in candidates { group.addTask { (candidate, try await fits(candidate, wish: wish, app: app)) } }
             return try await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
         }
-        return candidates.filter { checked[$0] == true }.compactMap { offered[$0] }
+        return (candidates.filter { checked[$0] == true }.compactMap { offered[$0] }, candidates.filter { checked[$0] != true }.compactMap { offered[$0] })
         #else
-        return []
+        return ([], [])
         #endif
     }
 
@@ -104,6 +109,8 @@ enum Suggester {
         case .windowRight: "Move the window to the right half of the screen"
         case .screenshotAndPaste: "Take a screenshot and paste it here"
         case .openApp(let bundleID): "Open the app \(command.title)\(kind(of: bundleID))"
+        case .type(let text): "Type the text \(text)"
+        case .sleepDisplay: "Turn off the screen"
         case .keys:
             switch command.title {
             case "Screenshot": "Take a screenshot of part of the screen and save it"

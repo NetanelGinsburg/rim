@@ -1,69 +1,80 @@
 import RimCore
 import SwiftUI
 
-/// Where to look, and what each choice costs.
+/// Where to look.
 struct ResearchChooser: View {
     let app: String
     let onPick: (PadResearch.Source) -> Void
+    let onConnect: () -> Void
+    /// Unknown until Claude Code has answered.
+    @State var isSignedIn: Bool?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("An AI picks the buttons and slides for \(app). You can undo it, or change anything afterwards.")
-                .fixedSize(horizontal: false, vertical: true)
-            ForEach(PadResearch.sources, id: \.self) { source in
-                VStack(alignment: .leading, spacing: 4) {
-                    Button(source.title(app)) { onPick(source) }
-                    Text(source.detail(app))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            search
+            option("Read \(app)'s menus", "Takes a few seconds and stays on this Mac. \(app) has to be open.") { onPick(.menus) }
+            if isSignedIn == true {
+                option("Ask Claude Code", """
+                    More thorough. Takes a few minutes and counts toward your Claude plan. Claude sees the app's name and menu commands.
+                    """) { onPick(.claude) }
             }
+            option("Connect your own AI…", "Claude, Codex, Cursor or another agent can set up your controls for you.", action: onConnect)
         }
         .padding(16)
         .frame(width: 320, alignment: .leading)
+        .task { if isSignedIn == nil, ClaudeCode.url != nil { isSignedIn = await ClaudeCode.isSignedIn() } }
+    }
+
+    private var search: some View {
+        Group {
+            if PadResearch.Source.web.usesAI {
+                Button { onPick(.web) } label: {
+                    HStack(spacing: 7) {
+                        AISymbol()
+                        Text("Search with AI")
+                    }
+                }
+                .buttonStyle(AIButtonStyle())
+            } else {
+                Button("Search the web") { onPick(.web) }
+            }
+        }
+        .help("Searches the web for \(app)'s shortcuts. The search service (Exa or Firecrawl) sees the app's name.")
+    }
+
+    private func option(_ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button(title, action: action)
+            Text(detail)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
-extension PadResearch.Source {
-    fileprivate func title(_ app: String) -> String {
-        switch self {
-        case .web: "Research on the web"
-        case .claude: "Research with Claude Code"
-        case .menus: "Choose from \(app)'s menus"
-        }
-    }
-
-    fileprivate func detail(_ app: String) -> String {
-        switch self {
-        case .web: """
-            Free, no account needed. Takes about half a minute. A search service (Exa or Firecrawl) sees the \
-            app's name. The pages are read by an AI on this Mac.
-            """
-        case .claude: """
-            More thorough. Claude looks up how people use \(app). Takes a few minutes and counts toward your Claude plan. Sends the app's \
-            name and menu commands to Claude.
-            """
-        case .menus: "Takes a few seconds and stays on this Mac. \(app) has to be open."
-        }
-    }
-}
-
-/// How the search is going, and what it changed.
+/// How the search is going.
 struct ResearchBar: View {
     let researcher: PadResearcher
     let pad: Pad
-    @State private var isShowingReasons = false
+    let onChoose: () -> Void
 
     var body: some View {
         switch researcher.jobs[pad.id] {
         case nil: EmptyView()
         case .working(let source):
             bar {
-                ProgressView().controlSize(.small)
-                Text(source == .menus ? "Reading the menus…" : "Researching on the web. You can keep using your Mac.")
+                if source.usesAI { AISymbol(isWorking: true) } else { ProgressView().controlSize(.small) }
+                Text(source == .menus ? "Reading the menus…" : "\(source.usesAI ? "Searching with AI" : "Searching the web"). You can keep using your Mac.")
                 Spacer()
                 Button("Cancel") { researcher.dismiss(pad.id) }
+            }
+        case .found(let options):
+            bar {
+                Text("Found \(options.buttons.count) buttons and \(options.slides.count) slides to choose from.")
+                Spacer()
+                Button("Close") { researcher.dismiss(pad.id) }
+                Button("Choose…", action: onChoose)
             }
         case .failed(let message, let source):
             bar {
@@ -72,25 +83,17 @@ struct ResearchBar: View {
                 Button("Try again") { researcher.start(pad, from: source) }
                 Button("Close") { researcher.dismiss(pad.id) }
             }
-        case .done(let result, _, let notes, let source):
-            // Once the user changes something, undoing would throw that away too.
+        case .applied(let result, _):
+            // Once the user changes something else, undoing would throw that away too.
             if pad == result {
                 bar {
-                    Text(summary(notes, source)).lineLimit(3)
+                    Text("New controls set.")
                     Spacer()
-                    Button("Why these?") { isShowingReasons = true }
-                        .popover(isPresented: $isShowingReasons, arrowEdge: .bottom) { ReasonList(notes: notes) }
                     Button("Undo") { researcher.undo(pad.id) }
-                    Button("Keep") { researcher.dismiss(pad.id) }
+                    Button("Done") { researcher.dismiss(pad.id) }
                 }
             }
         }
-    }
-
-    private func summary(_ notes: [PadProposal.Note], _ source: PadResearch.Source) -> String {
-        let unsure = notes.count { !$0.isInMenu }
-        if unsure == 0 { return "New controls set. The app's own menus confirm every shortcut." }
-        return "New controls set. Try \(unsure == 1 ? "one of them" : "\(unsure) of them") first: the menus don't confirm the shortcut."
     }
 
     private func bar(@ViewBuilder _ content: () -> some View) -> some View {
@@ -98,34 +101,5 @@ struct ResearchBar: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(.primary.opacity(0.06), in: .rect(cornerRadius: 8))
-    }
-}
-
-private struct ReasonList: View {
-    let notes: [PadProposal.Note]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(notes, id: \.self) { note in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: note.command.symbol).frame(width: 20)
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text(note.command.title)
-                                Spacer()
-                                Text(note.command.action.shortcut ?? "").foregroundStyle(.secondary)
-                            }
-                            if !note.why.isEmpty { Text(note.why).font(.callout).foregroundStyle(.secondary) }
-                            if !note.isInMenu { Text("Not in the menus. Try it once.").font(.callout) }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .padding(16)
-        }
-        .frame(width: 340)
-        .frame(maxHeight: 380)
     }
 }

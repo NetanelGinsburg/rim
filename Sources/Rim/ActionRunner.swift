@@ -13,12 +13,38 @@ final class ActionRunner {
         case .windowLeft: moveWindow(toRight: false)
         case .windowRight: moveWindow(toRight: true)
         case .openApp(let bundleID): open(bundleID)
+        case .type(let text): type(text)
+        case .sleepDisplay: sleepDisplay()
         }
     }
 
     private func open(_ bundleID: String) {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    private func type(_ text: String) {
+        keys.async {
+            let source = CGEventSource(stateID: .privateState)
+            // One character at a time: an event holds only a few, and an emoji must not be cut in half.
+            for character in text {
+                let units = Array(String(character).utf16)
+                for isDown in [true, false] {
+                    guard let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: isDown) else { return }
+                    event.flags = []
+                    event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                    event.post(tap: .cghidEventTap)
+                }
+                usleep(4_000)
+            }
+        }
+    }
+
+    private func sleepDisplay() {
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/pmset")
+        process.arguments = ["displaysleepnow"]
+        try? process.run()
     }
 
     private func press(_ strokes: [KeyStroke]) {
