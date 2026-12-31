@@ -319,6 +319,6 @@ if(!calm){const o=new IntersectionObserver(e=>{if(e[0].isIntersecting){o.disconn
 heroH=$('words').offsetHeight;frame();onScroll();loadMac();
 }
 
-// ---- Download: the file comes from GitHub, and the steps for the first launch appear ----
+// ---- Download: the file comes from GitHub, and a thank-you appears (the install steps are in the Rim.dmg window) ----
 for(const a of document.querySelectorAll('[data-get]'))a.addEventListener('click',()=>setTimeout(()=>first.open||first.showModal(),350));
 first.addEventListener('click',e=>{if(e.target===first)first.close()});
