@@ -184,10 +184,11 @@ const through=(m,x,y)=>{const w=m[6]*x+m[7]*y+m[8];return[(m[0]*x+m[1]*y+m[2])/w
 function lay(id,quad,w,h){const m=solve(quad.map(v=>v*1000)),e=$(id);e.style.transform=`matrix3d(${m[0]/w},${m[3]/w},0,${m[6]/w},${m[1]/h},${m[4]/h},0,${m[7]/h},0,0,1,0,${m[2]},${m[5]},0,1)`}
 // fn sits on the same flat surface as the trackpad, so its place there gives its place in every picture
 const FN=(m=>[[.2065,.731],[.2435,.731],[.241,.7605],[.2035,.7605]].map(([x,y])=>through(m,x,y)))(invert(solve(QUADS[LAST].t))),PADS=[[.215,.594,.785,.594,.792,.95,.208,.95],[.238,.597,.8,.597,.807,.948,.231,.948]],KEYS=[[.133,.694,.205,.694,.202,.755,.129,.755],[.156,.694,.228,.694,.225,.755,.152,.755]];
-function picture(){const k=innerWidth>860?0:1,PAD_UP=PADS[k],KEY_UP=KEYS[k];let n=Math.round(at),d=0;while(!pics[n]&&d<LAST){d++;if(pics[n-d])n-=d;else if(pics[n+d])n+=d;else continue;break}
-  const im=big[n]||pics[n];if(!im)return;const key=n+(big[n]?'b':'')+up.toFixed(3);if(key===drawn)return;drawn=key;
-  shell.clearRect(0,0,1600,1600);shell.drawImage(im,0,0,1600,1600);mac.classList.add('set');document.body.classList.add('live');
-  const q=QUADS[n];$('scr').style.visibility=q.s[1]<q.s[7]-.02?'':'hidden';lay('scr',q.s,1100,714);const e=1-(1-up)**3,m=solve(q.t),fn=FN.flatMap(([x,y])=>through(m,x,y)),pad=q.t.map((v,i)=>lerp(v,PAD_UP[i],e));lay('tp',pad,650,400);lay('cmd',fn.map((v,i)=>lerp(v,KEY_UP[i],e)),150,118);$('tp').classList.toggle('up',up>.02);$('cmd').classList.toggle('up',up>.02);padInv=invert(solve(pad))}
+function picture(){const k=innerWidth>860?0:1,PAD_UP=PADS[k],KEY_UP=KEYS[k];// between two pictures, fade one into the other so the camera never jumps; until both are loaded, show the nearest one
+  let n=Math.floor(at),mix=at-n,d=0;if(!pics[n]||mix&&!pics[n+1]){n=Math.round(at);mix=0}while(!pics[n]&&d<LAST){d++;if(pics[n-d])n-=d;else if(pics[n+d])n+=d;else continue;break}
+  const im=big[n]||pics[n],next=mix?big[n+1]||pics[n+1]:null;if(!im)return;const key=(n+mix).toFixed(3)+(big[n]?'b':'')+up.toFixed(3);if(key===drawn)return;drawn=key;
+  shell.clearRect(0,0,1600,1600);shell.globalAlpha=1-mix;shell.drawImage(im,0,0,1600,1600);if(next){shell.globalCompositeOperation='lighter';shell.globalAlpha=mix;shell.drawImage(next,0,0,1600,1600);shell.globalCompositeOperation='source-over'}shell.globalAlpha=1;mac.classList.add('set');document.body.classList.add('live');
+  const between=k=>next?QUADS[n][k].map((v,i)=>lerp(v,QUADS[n+1][k][i],mix)):QUADS[n][k],q={s:between('s'),t:between('t')};$('scr').style.visibility=q.s[1]<q.s[7]-.02?'':'hidden';lay('scr',q.s,1100,714);const e=1-(1-up)**3,m=solve(q.t),fn=FN.flatMap(([x,y])=>through(m,x,y)),pad=q.t.map((v,i)=>lerp(v,PAD_UP[i],e));lay('tp',pad,650,400);lay('cmd',fn.map((v,i)=>lerp(v,KEY_UP[i],e)),150,118);$('tp').classList.toggle('up',up>.02);$('cmd').classList.toggle('up',up>.02);padInv=invert(solve(pad))}
 // where the MacBook stands: big and centred under the headline, then beside (or above) the text
 function stand(){const W=document.documentElement.clientWidth,H=$('pin').clientHeight,small=W<=860,g=clamp((at-OPEN)/(LAST-OPEN)),top=(small?9:16)+54;
   const M1=small?Math.min(W*1.36,H*.5/.835):Math.min((H-top-104)/.835,W*.58/.72),cx1=small?W/2:W-Math.max(W*.045,(W-1440)/2+50)-M1*.37,y1=top+(small?6:14)-M1*.115;
@@ -201,15 +202,25 @@ function stand(){const W=document.documentElement.clientWidth,H=$('pin').clientH
     if(small){v.style.width='70px';set('.ln','M6 60C30 62 44 44 42 12');set('.hd','M28 26L42 10L57 25')}
     else{const cx=tx*.66,cy=ty+(hi?-40:22),an=Math.atan2(ty-cy,tx-cx),q=r=>`${(tx-28*Math.cos(an+r)).toFixed(1)} ${(ty-28*Math.sin(an+r)).toFixed(1)}`;v.style.width=Math.max(20,tx)+'px';set('.ln',`M4 48C${tx*.28} ${hi?ty-52:ty+26} ${cx} ${cy} ${tx-3} ${ty}`);set('.hd',`M${q(.62)}L${tx} ${ty}L${q(-.62)}`)}}
   if(small){$('cover').style.height=`${y1+M1*.965+44}px`;$('cover').style.opacity=g>.8?1:0}}
-let ticking=0;
-function glide(){ticking=0;if(calm)at=want;else{const d=want-at;at=Math.abs(d)<.3?want:at+d*.24}upTo=at>LAST-1.5?1:0;up=calm||Math.abs(upTo-up)<.05?upTo:up+Math.sign(upTo-up)*.045;if(raised!==(up>.5)){raised=up>.5;draw()}picture();stand();if(at!==want||up!==upTo)ticking=requestAnimationFrame(glide)}
-const aim=()=>{want=OPEN+clamp(scrollY/($('pin').clientHeight*.62))*(LAST-OPEN);if(!ticking)ticking=requestAnimationFrame(glide)};
-const load=(src,into,k)=>new Promise(r=>{const i=new Image();i.onload=()=>{into[k]=i;r()};i.onerror=r;i.src=src});
+// follows the scroll by the clock, not by the frame, so it feels the same on 60 and 120 Hz screens. Once the scroll rests it settles on a whole picture, which is sharper than a mix.
+let ticking=0,lastAt=0,moved=0;
+function glide(now){const dt=lastAt?Math.min(50,now-lastAt):16.7,to=calm||now-moved>140?Math.round(want):want,d=to-at;lastAt=now;ticking=0;
+  at=calm||Math.abs(d)<.004?to:at+d*(1-Math.exp(-dt/75));upTo=at>LAST-1.5?1:0;const rise=dt*.0027;up=calm||Math.abs(upTo-up)<=rise?upTo:up+Math.sign(upTo-up)*rise;
+  if(raised!==(up>.5)){raised=up>.5;draw()}picture();stand();if(at!==Math.round(want)||up!==upTo)ticking=requestAnimationFrame(glide);else lastAt=0}
+const aim=()=>{const w=OPEN+clamp(scrollY/($('pin').clientHeight*.62))*(LAST-OPEN);if(w!==want){want=w;moved=performance.now()}if(!ticking)ticking=requestAnimationFrame(glide)};
+// pictures are unpacked here, before they're needed: doing it while scrolling makes the first scroll stutter. Phones get smaller ones to save memory.
+const SIDE=innerWidth>860?1300:900;
+async function load(src,into,k){try{const b=await(await fetch(src)).blob();into[k]=await createImageBitmap(b,into===pics&&SIDE<1300?{resizeWidth:SIDE,resizeHeight:SIDE,resizeQuality:'high'}:{})}
+  catch{const i=new Image();i.src=src;try{await i.decode();into[k]=i}catch{}}}
+// show the graphics chip each picture once, out of sight and one per frame, so it has nothing new to take in during the first scroll
+const spare=document.createElement('canvas');spare.width=spare.height=400;
+async function warm(im){if(!im)return;await new Promise(requestAnimationFrame);const c=spare.getContext('2d');c.globalCompositeOperation='lighter';c.globalAlpha=.5;c.drawImage(im,0,0,400,400)}
 const file=(d,n)=>`mac/${d}${String(n).padStart(2,'0')}.webp`;
 async function loadMac(){
   await load(file('f',OPEN),pics,OPEN);picture();stand();aim();
   load(file('b',OPEN),big,OPEN).then(()=>{drawn='';picture()});
   await Promise.all(Array.from({length:LAST-OPEN},(_,i)=>load(file('f',OPEN+1+i),pics,OPEN+1+i).then(()=>{picture()})));
+  for(const im of pics)await warm(im);
   load(file('b',LAST),big,LAST).then(()=>{drawn='';picture()})}
 
 // ---- The page's own rim: a blue line that follows the scroll ----
