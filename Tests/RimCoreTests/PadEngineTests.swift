@@ -68,6 +68,20 @@ func `every button can be reached and runs when lifted`(pad: Pad) {
     #expect(log.actions == pad.buttons.map(\.action))
 }
 
+@Test func `a tap on a button vibrates once, and sliding on ticks softly`() {
+    let (engine, log) = makeEngine()
+    let actions = Pad.everyday.buttons.map(\.action)
+    _ = engine.receive([touch(15, 70)])
+    _ = engine.receive([touch(15.4, 70)])
+    _ = engine.receive([])
+    #expect(log.played == [.tick(.six), .run(actions[0])])
+    log.played = []
+    _ = engine.receive([touch(15, 70)])
+    _ = engine.receive([touch(45, 70)])
+    _ = engine.receive([])
+    #expect(log.played == [.tick(.six), .tick(.four), .run(actions[1])])
+}
+
 @Test func `sliding down off the buttons cancels`() {
     let (engine, log) = makeEngine()
     slide(engine, from: (60, 70), to: (60, 30))

@@ -13,6 +13,7 @@ final class Controller {
     let researcher: PadResearcher
     let preferences: Preferences
     let agents: AgentDesk
+    let updates: Updates
     /// What the finger is doing, for the window and the menu.
     private(set) var live: PadEngine.Snapshot
     private(set) var fingers: [Touch] = []
@@ -39,6 +40,7 @@ final class Controller {
         researcher = PadResearcher(store: store)
         let preferences = Preferences(defaults: isDemo ? nil : .standard)
         self.preferences = preferences
+        updates = Updates(defaults: isDemo ? nil : .standard)
         agents = AgentDesk(store: store, researcher: researcher, preferences: preferences)
         let relay = OutputRelay()
         engine = PadEngine(surface: Trackpad.shared.surface, pad: store.library.everyday) { relay.send($0) }
@@ -58,6 +60,7 @@ final class Controller {
         applyPreferences()
         refreshShapes()
         if showDemo() || showSettingsDemo() { return }
+        Task { [updates] in await updates.run() }
         // Once, so the first launch shows something. Later launches stay quiet in the menu bar.
         let isFirstLaunch = !UserDefaults.standard.bool(forKey: "hasOpened")
         if isFirstLaunch {

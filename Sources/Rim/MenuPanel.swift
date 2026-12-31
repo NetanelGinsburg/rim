@@ -9,6 +9,18 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let version = controller.updates.available {
+                HStack {
+                    Text("Rim \(version.description) is out").font(.headline)
+                    Spacer()
+                    Button("Get it") {
+                        dismiss()
+                        openURL(AboutRim.website)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                Divider()
+            }
             HStack {
                 Text(controller.live.pad.name).font(.headline)
                 Spacer()

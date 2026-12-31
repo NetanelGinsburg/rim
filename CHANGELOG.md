@@ -19,6 +19,12 @@ The first public version, with a [ready-made download](https://github.com/Netane
 - Labels at the screen's edges show what each slide does while you hold the key. Off until you turn them on
 - New settings: slide speed, drawing shapes on or off, and apps that Rim leaves alone. The introduction has a page to try a few settings
 - About, with who made Rim, the terms of use, a link to [Rim's website](https://rim-mac.vercel.app) and a button that checks for updates
+- Rim checks for a new version once a week and tells you. You can turn that off under About
+- Report a problem, under About, opens an email with your versions filled in
+- The introduction asks for the one permission Rim needs on a page of its own, with one big button
+- Once your first app has its controls, the introduction celebrates and goes on. More apps can wait until you're in Rim's window
+- Tapping a button on the top edge vibrates once instead of three times
+- The download window shows where to press Open Anyway in System Settings
 - Rim has its own blue, the one of its logo, and the drawn trackpad lights up while you hold the key
 - Shapes has its own place in the sidebar, and it's clear where you can practice safely
 - Support me, in the menu and in Settings. A message asks after three months, then every six months, until you choose Don't ask again

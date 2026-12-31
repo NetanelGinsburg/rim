@@ -138,10 +138,10 @@ Ask it to undo, and it takes its last change to your controls or shapes back.
 
 ## Privacy
 
-- Rim collects nothing, and goes online only when you ask it to research an app, describe a control
-  that is in no menu, or check for updates.
-- **Check for updates** reads one small file with the newest version number from [Rim's website](https://rim-mac.vercel.app). It sends
-  nothing about you or your Mac, and never runs by itself.
+- Rim collects nothing. It goes online once a week to check for a new version, and otherwise only when you ask it to research
+  an app or describe a control that is in no menu.
+- **Checking for updates** reads one small file with the newest version number from [Rim's website](https://rim-mac.vercel.app). It sends
+  nothing about you or your Mac, and never downloads or installs anything. You can turn the weekly check off in Rim's settings, under About.
 - Rim remembers the day you first used it, only on your Mac, to ask after three months, then every six, if you want
   to support it. **Don't ask again** ends that.
 - **Search with AI** (Search the web, on Macs without Apple Intelligence) sends the app's name in a search to [Exa](https://exa.ai), or to [Firecrawl](https://firecrawl.dev) if

@@ -23,7 +23,8 @@ Quit any running copy of Rim before you open a new build.
 | `Sources/Rim/Settings` | Rim's window |
 | `Sources/Rim/Settings/WelcomeOptions.swift` | The introduction's page with settings to try |
 | `Sources/Rim/Settings/AboutRim.swift` | Who made Rim, the website link and the terms of use |
-| `Sources/Rim/Settings/UpdateRow.swift` | Check for updates: compares with `website/latest.json` on the website |
+| `Sources/Rim/Updates.swift` | Checks for updates every week and on request: compares with `website/latest.json` on the website. `RimCore/UpdateSchedule.swift` decides when |
+| `Sources/Rim/Settings/UpdateRow.swift` | The update button and the switch for the weekly check |
 | `Sources/Rim/Theme.swift` | Rim's blue and the practice banner |
 | `Sources/Rim/Settings/SupportSheet.swift` | The support message and its picture. `RimCore/SupportInvite.swift` decides when |
 | `website/` | The website, https://rim-mac.vercel.app (plain files, no build step) |

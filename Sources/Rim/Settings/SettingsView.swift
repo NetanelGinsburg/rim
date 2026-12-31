@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State private var page: Page
     @State private var part: PadPart
     @State private var asksForSupport = false
+    @Environment(\.openURL) private var openURL
 
     init(controller: Controller, start: Start) {
         self.controller = controller
@@ -93,6 +94,11 @@ struct SettingsView: View {
         } else if controller.status == .noTrackpad {
             Notice(text: "No vibrating trackpad found. You can still edit, but nothing will respond.") { EmptyView() }
         }
+        if let version = controller.updates.available {
+            Notice(text: "Rim \(version.description) is out.", symbol: "arrow.down.circle") {
+                Button("Get it") { openURL(AboutRim.website) }
+            }
+        }
         if store.saveFailed {
             Notice(text: "Your last change couldn't be saved. Check that your disk has free space, then change it again.") { EmptyView() }
         }
@@ -101,12 +107,13 @@ struct SettingsView: View {
 
 private struct Notice<Action: View>: View {
     let text: String
+    var symbol = "exclamationmark.triangle"
     @ViewBuilder let action: Action
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Image(systemName: "exclamationmark.triangle")
+                Image(systemName: symbol)
                 Text(text)
                 Spacer()
                 action

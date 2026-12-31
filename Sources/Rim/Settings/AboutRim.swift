@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Who made Rim, and what people may do with it.
 struct AboutRim: View {
+    let updates: Updates
     @Environment(\.openURL) private var openURL
     static let author = "Netanel Ginsburg"
 
@@ -10,15 +11,51 @@ struct AboutRim: View {
     /// Goes straight to the donation page. The website decides which one, so it can change without a new version of Rim.
     static let coffee = website.appending(path: "coffee")
 
+    static let email = "netanelginsburg102@gmail.com"
+    /// An email that asks the right questions and names the versions. The user sees all of it before sending.
+    static var report: URL {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        var link = URLComponents()
+        link.scheme = "mailto"
+        link.path = email
+        link.queryItems = [
+            URLQueryItem(name: "subject", value: "A problem with Rim"),
+            URLQueryItem(name: "body", value: """
+                What went wrong?
+
+
+                What were you doing, and in which app?
+
+
+                Rim \(Updates.installed), macOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion), \(macModel)
+                """),
+        ]
+        return link.url!
+    }
+
+    /// Such as Mac17,3. It says which trackpad the Mac has.
+    private static var macModel: String {
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var model = [UInt8](repeating: 0, count: size)
+        guard sysctlbyname("hw.model", &model, &size, nil, 0) == 0 else { return "unknown Mac" }
+        return String(decoding: model.prefix { $0 != 0 }, as: UTF8.self)
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
-            SettingLabel("Rim \(UpdateCheck.installed)", "Made by \(Self.author)")
+            SettingLabel("Rim \(Updates.installed)", "Made by \(Self.author)")
             Spacer()
             Link("Website", destination: Self.website)
             TermsButton()
         }
-        UpdateRow()
+        UpdateRow(updates: updates)
+        HStack(spacing: 12) {
+            SettingLabel("Something not working?", "Opens an email to \(Self.email). You send it yourself.")
+            Spacer()
+            Button("Report a problem") { openURL(Self.report) }
+        }
         HStack(spacing: 12) {
             SettingLabel("Support Rim", "Rim is free. If it helps you, you can support my work.")
             Spacer()

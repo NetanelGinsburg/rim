@@ -51,7 +51,7 @@ struct PreferencesPage: View {
                         SettingLabel("Pause Rim", "Leaves the trackpad completely normal")
                     }
                 }
-                Section("About") { AboutRim() }
+                Section("About") { AboutRim(updates: controller.updates) }
             }
             .formStyle(.grouped)
         }

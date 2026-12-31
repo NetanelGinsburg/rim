@@ -183,11 +183,11 @@ public final class PadEngine: @unchecked Sendable {
         sinceTick = 0
         state.zone = zone
         anchor = position(of: touch, in: zone)
-        if zone == .top { move(touch) }
+        if zone == .top { move(touch, isLanding: true) }
         if isSwitchingApps { play(.appStep(0)) }
     }
 
-    private func move(_ touch: Touch) {
+    private func move(_ touch: Touch, isLanding: Bool = false) {
         guard let zone = state.zone else { return }
         switch zone {
         case .middle: if !shapes.isEmpty || isTeaching { draw(to: place(of: touch)) }
@@ -196,7 +196,8 @@ public final class PadEngine: @unchecked Sendable {
             let isOnRow = (1 - touch.y) * surface.height < edge * 2
             let count = state.pad.buttons.count
             let button = isOnRow && count > 0 ? min(count - 1, max(0, Int(touch.x * Double(count)))) : nil
-            if button != state.button, button != nil { play(.tick(.four)) }
+            // One firm hit for a tap, softer ones while sliding to another button. Lifting adds none.
+            if button != state.button, button != nil { play(.tick(isLanding ? .six : .four)) }
             state.button = button
         case .left, .right, .bottom:
             guard let control = control(at: zone) else { return }
@@ -262,7 +263,6 @@ public final class PadEngine: @unchecked Sendable {
     private func lift() {
         if state.zone == .top, let button = state.button {
             state.ranButton = button
-            play(.bump)
             play(.run(state.pad.buttons[button].action))
         } else if isSwitchingApps {
             if hasActed { play(.bump) }
