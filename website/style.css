@@ -209,3 +209,36 @@ footer .cta{flex-wrap:wrap;justify-content:center;gap:16px 18px;max-width:none}f
 @media(min-width:861px){footer .cta{display:grid;grid-template-columns:1fr auto 1fr}footer .cta .btn:first-child{justify-self:end}footer .cta .btn:last-child{justify-self:start}}
 @media(max-width:860px){footer .cta{width:min(100%,340px)}footer .cta .dl{grid-column:1/-1;order:-1}footer .cta .onx{gap:7px;padding-inline:4px;white-space:nowrap}}
 .facts a{overflow-wrap:anywhere}
+
+/* ---- Phones. Everything below is for narrow screens only ---- */
+@media(max-width:860px){
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button{touch-action:manipulation}.btn,.bar a,button{-webkit-user-select:none;user-select:none}
+/* top bar: GitHub is only its mark, so the bar stays small */
+.bar .brand{font-size:19px;gap:8px;padding-right:6px}.bar .gh{width:44px;padding:0;justify-content:center}.bar .gh span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bar .get{margin-left:2px;padding-inline:14px}
+/* first screen: both buttons on one line, so the MacBook is in view */
+.hero>div{padding:calc(var(--rim) + 54px + clamp(14px,4svh,40px)) 24px 0}.hero h1{font-size:clamp(38px,11.8vw,64px)}.hero .big{font-size:17px;line-height:1.45;margin-top:14px;text-wrap:balance}
+.hero .cta{flex-wrap:nowrap;gap:10px;margin-top:20px}.hero .btn{min-height:50px;white-space:nowrap}.vo{font-size:0}.vo::after{content:"GitHub";font-size:16px}.hero .small{font-size:14px;text-wrap:balance}
+/* steps: the blue label under the trackpad already says what to do */
+.tryit{display:none}.step p{text-wrap:pretty}
+.bigpad{margin-top:14px}.fits .big,.drawhead p{font-size:17px;text-wrap:balance}
+/* drawing: desktop, pad and shapes together on one screen */
+.drawhead p{margin-top:12px}.easel{margin-top:24px}.desk{padding:52px 14px 16px;gap:12px}.note{height:150px}.nhead{padding:8px 14px}.talk2{padding:10px 12px;gap:6px}.talk2 p{padding:5px 13px}.talk2 p.me{width:auto;height:auto}.talk2 p:not(:last-child){display:none}.talk2 p.love{font-size:34px;padding:0}.box{height:40px;margin:0 12px 12px}
+.tryd.in{margin-bottom:8px}.tryd.in strong{font-size:18px}.tryd.in svg{width:30px;height:27px}
+.shapes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}.shapes button,.shapes button:nth-child(n+4){grid-column:auto}.shapes button{padding:12px 0 10px;border-radius:16px;font-size:13px}.shapes svg{width:34px;height:34px;margin-bottom:4px}.shapes small{display:none}
+/* keyboard: letters and modifier keys only, so every key that gets pressed is on the screen */
+.night .ai{min-height:0;padding-block:calc(var(--gap) - 6px) 56px}.ai h2{font-size:clamp(28px,8.2vw,48px)}.field{margin-top:22px}.field span{height:56px}
+.kbwrap{width:min(100%,520px);margin-top:18px;padding:4px 0}.kb{width:100%;gap:6px}.kb>div{gap:5px}.kb>div:first-child,.kb [data-k="⇥"],.kb [data-k="["],.kb [data-k="]"],.kb [data-k="\\"],.kb [data-k="⇪"],.kb [data-k=";"],.kb [data-k="'"],.kb [data-k="↩"],.kb [data-k=","],.kb [data-k="."],.kb [data-k="/"],.kb [data-k="⇧ "],.kb [data-k="⌘ "],.kb [data-k="⌥ "],.kb [data-k="←"],.kb [data-k="↑↓"],.kb [data-k="→"]{display:none}
+.kb>div:nth-child(3){padding-inline:5%}.kb>div:nth-child(4){padding-right:5%}.kb [data-k="⇧"]{flex-grow:1.7!important}.kb kbd{height:42px;font-size:17px}.kb>div:last-child kbd{flex-grow:1.35!important}.kb>div:last-child [data-k=""]{flex-grow:5!important}
+.ai .got{min-height:68px;margin-top:12px;align-content:center}.slots{margin-top:8px}.picks button{min-height:48px}.ai .small{margin-top:18px;text-wrap:balance}
+/* comparison: all five apps fit, with their names turned on their side */
+.scroll{overflow:visible;margin:14px -17px 0;padding:10px 0 20px}table{min-width:0;table-layout:fixed;font-size:15px}th,td{padding:6px 2px;height:62px}
+th.name,thead td.name{position:static;width:27%;min-width:0;background:none;padding-left:12px;font-size:14px}tr>:nth-child(2){position:relative;left:auto;width:19%;min-width:0;font-size:19px}
+thead .us{height:128px;font-size:22px;border-radius:20px 20px 0 0}.us img{width:44px;height:44px}thead th:not(.us){font-size:14px;color:var(--ink);writing-mode:vertical-rl;rotate:180deg;text-align:left;padding:10px 0 0;border-bottom:0;white-space:nowrap}
+.yes{width:24px;height:24px}td:nth-child(2) .yes{width:32px;height:32px}td small,td:nth-child(2) small{font-size:12px;line-height:1.15}tbody tr:last-child>:nth-child(2){height:92px;border-radius:0 0 20px 20px}.cmp .small{font-size:14px;text-wrap:balance}
+.facts a{padding-block:12px}.legal a{padding:12px 4px}
+}
+@media(max-width:380px){.bar .brand{font-size:19px;gap:8px}}
+@media(max-width:350px){.hero .btn{padding-inline:12px;font-size:15px;gap:7px}.vo::after{font-size:15px}.hero .big{font-size:16px}.bigpad{font-size:12px}.ft{font-size:11px}th,td{font-size:13px}th.name{font-size:13px;padding-left:9px}td small,td:nth-child(2) small{font-size:11px}footer .cta .btn.onx{font-size:13px;gap:5px;padding-inline:2px}footer .cta .onx svg{width:16px}}
+/* a phone on its side: the text stands next to the MacBook */
+@media(max-width:860px) and (max-height:499px) and (orientation:landscape){.col{padding-inline:34px 0}.says{width:36vw}.step h2{font-size:27px}.step p{font-size:16px}}
