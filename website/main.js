@@ -320,5 +320,22 @@ heroH=$('words').offsetHeight;frame();onScroll();loadMac();
 }
 
 // ---- Download: the file comes from GitHub, and a thank-you appears (the install steps are in the Rim.dmg window) ----
-for(const a of document.querySelectorAll('[data-get]'))a.addEventListener('click',()=>setTimeout(()=>first.open||first.showModal(),350));
+for(const a of document.querySelectorAll('[data-get]'))a.addEventListener('click',()=>setTimeout(()=>{if(first.open)return;first.showModal();celebrate()},350));
 first.addEventListener('click',e=>{if(e.target===first)first.close()});
+first.addEventListener('close',()=>{clearTimeout(party);ticks.replaceChildren()});
+// The marks of the rim fly off the card once, when the line has gone all the way round.
+let party;const ticks=document.getElementById('ticks');
+function celebrate(){
+  clearTimeout(party);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  party=setTimeout(()=>{
+    const w=first.offsetWidth,h=first.offsetHeight,all=2*(w+h),n=innerWidth<700?44:72,last=1.7,r=(a,b)=>a+Math.random()*(b-a);
+    for(let i=0;i<n;i++){
+      let p=(i+Math.random()*.8)/n*all,x,y;
+      if(p<w){x=p;y=0}else if((p-=w)<h){x=w;y=p}else if((p-=h)<w){x=w-p;y=h}else{x=0;y=h-(p-w)}
+      const out=Math.atan2((y-h/2)*w/h,x-w/2)+r(-.6,.6),far=r(70,190),spin=r(-5,5),t=document.createElement('i');if(i%3===0)t.className='lite';
+      ticks.append(t);
+      const f=[];for(let k=0;k<=10;k++){const s=k/10*last,d=far*(1-Math.exp(-3*s));f.push({transform:`translate(${x+Math.cos(out)*d}px,${y+Math.sin(out)*d+75*s*s}px) rotate(${out+spin*s}rad)`,opacity:1-(k/10)**3})}
+      t.animate(f,{duration:last*1000,fill:'forwards'}).onfinish=()=>t.remove();
+    }
+  },1080);
+}
